@@ -51,6 +51,6 @@ const re = /\/\/ __ASSETS_START__[\s\S]*?\/\/ __ASSETS_END__/;
 if (!re.test(html)) throw new Error('Blok __ASSETS__ tidak ditemukan di client/index.html');
 html = html.replace(re, () => assetsBlock);
 
-const out = root + '/phase1/world-fase1-standalone.html';
+const out = root + '/phase1/' + (process.argv[2] || 'world-fase1-standalone.html');
 writeFileSync(out, html);
 console.log('world standalone:', html.length, 'byte ->', out);

@@ -60,6 +60,9 @@ async function holdKey(code, key, ms) {
   await sleep(ms);
   await send('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode: code === 'KeyD' ? 68 : 65 });
 }
+async function keyEvt(type, code, key) {
+  await send('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: code === 'KeyD' ? 68 : 65 });
+}
 async function waitFor(expr, timeoutMs, label) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
@@ -91,17 +94,22 @@ await shot('01-town');
 
 console.log('== Berjalan ke kanan (tombol D) ==');
 const p0 = await ev('__world.pos()');
-await holdKey('KeyD', 'd', 1800);
+// Tahan tombol sampai ambang jarak tercapai (polling) — tahan durasi tetap tidak
+// andal karena fps sandbox berayun liar antar-run (28-128 px untuk 1,8 dtk yang sama).
+await keyEvt('keyDown', 'KeyD', 'd');
+let moved = false;
+try { await waitFor(`__world.pos().x > ${p0.x + 40}`, 30000, 'bergerak ke kanan'); moved = true; } catch (e) { /* ambang tak tercapai */ }
+await keyEvt('keyUp', 'KeyD', 'd');
 const p1 = await ev('__world.pos()');
-// Ambang longgar: fps sandbox tercekik (~33) memendekkan jarak tempuh efektif.
-check('Pemain bergerak ke kanan', p1.x > p0.x + 40, `${p0.x} -> ${p1.x}`);
+check('Pemain bergerak ke kanan', moved, `${p0.x} -> ${p1.x}`);
 await shot('02-town-jalan');
 
 console.log('== Lewat gerbang ke Field ==');
 await ev(`__world.teleport(0.70, 0.345)`);
 await sleep(300);
-await holdKey('KeyD', 'd', 1600);
-await waitFor(`__world.map() === 'field'`, 8000, 'pindah ke field');
+await keyEvt('keyDown', 'KeyD', 'd');
+try { await waitFor(`__world.map() === 'field'`, 30000, 'pindah ke field'); }
+finally { await keyEvt('keyUp', 'KeyD', 'd'); }
 check('Portal gerbang bekerja (town -> field)', true);
 await sleep(1400);
 await shot('03-field');

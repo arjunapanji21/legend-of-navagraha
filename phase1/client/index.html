@@ -232,10 +232,17 @@ class WorldScene extends Phaser.Scene {
     this.ready = true;
     const fr = (idxs) => idxs.map((i) => ({ key: 'hero', frame: String(i) }));
     this.anims.create({ key: 'idle', frames: fr([0, 1, 2, 3, 4]), frameRate: 5, repeat: -1 });
-    this.anims.create({ key: 'walk', frames: fr([5, 6, 7, 8]), frameRate: 9, repeat: -1 });
+    // Laju jalan diselaraskan ke kecepatan gerak dunia: lebar langkah terukur
+    // ±156 px/siklus; pada 285 px/s siklus penuh = 0,55 dtk → 4 frame ≈ 7,5 fps.
+    // (Sebelumnya 9 fps: kaki melangkah setara 351 px/s → karakter terasa meluncur.)
+    this.anims.create({ key: 'walk', frames: fr([5, 6, 7, 8]), frameRate: 7.5, repeat: -1 });
 
+    // Bayangan kontak: menambatkan karakter ke tanah peta (tanpa ini ia melayang).
+    this.playerShadow = this.add.ellipse(0, 0, 64, 18, 0x14200e, 0.34);
     this.player = this.physics.add.sprite(0, 0, 'hero', 0);
     this.player.setDisplaySize(150, 150);
+    // Samakan paparan cahaya dengan peta yang terang tersiram matahari.
+    try { this.player.postFX.addColorMatrix().brightness(1.06); } catch (e) { /* renderer Canvas: abaikan */ }
     this.player.body.setSize(46, 26);
     this.player.body.setOffset(201, 404);
     this.player.setCollideWorldBounds(true);
@@ -339,6 +346,10 @@ class WorldScene extends Phaser.Scene {
       if (p.anims.currentAnim.key !== 'idle') p.play('idle');
     }
     p.setDepth(p.y);
+    // Bayangan mengikuti tepat di bawah telapak (kaki frame di y=431 dari pusat 224,
+    // skala tampil 150/448 → +69 px), bergeser sedikit mengikuti arah cahaya peta.
+    this.playerShadow.setPosition(p.x + 3, p.y + 69);
+    this.playerShadow.setDepth(p.y - 1);
 
     // --- Portal ---
     const inPortal = this.portalRect.contains(p.x, p.y);
@@ -382,10 +393,13 @@ class WorldScene extends Phaser.Scene {
         if (!spr) return;
         const vis = rp.map === this.mapName;
         spr.setVisible(vis);
+        const rsh = spr.getData('shadow');
+        if (rsh) rsh.setVisible(vis);
         if (vis) {
           spr.x += (rp.x - spr.x) * 0.18;
           spr.y += (rp.y - spr.y) * 0.18;
           spr.setDepth(spr.y);
+          if (rsh) { rsh.setPosition(spr.x + 3, spr.y + 69); rsh.setDepth(spr.y - 1); }
           const label = spr.getData('label');
           if (label) { label.setPosition(spr.x, spr.y - 92); label.setDepth(spr.y + 1); }
         }
@@ -405,17 +419,19 @@ async function connectNet(scene) {
     hudNet('Online — server lokal terhubung', 'online');
     room.state.players.onAdd((rp, id) => {
       if (id === room.sessionId) return;
+      const rsh = scene.add.ellipse(rp.x + 3, rp.y + 69, 64, 18, 0x14200e, 0.34);
       const spr = scene.add.sprite(rp.x, rp.y, 'hero', 0);
       spr.setDisplaySize(150, 150); spr.setTint(0xa9c9ff); spr.play('idle');
       const label = scene.add.text(rp.x, rp.y - 92, rp.name, {
         fontSize: '15px', color: '#dbeafe', fontFamily: 'Segoe UI, sans-serif',
       }).setOrigin(0.5, 1).setDepth(rp.y + 1);
       spr.setData('label', label);
+      spr.setData('shadow', rsh);
       scene.remotes.set(id, spr);
     });
     room.state.players.onRemove((rp, id) => {
       const spr = scene.remotes.get(id);
-      if (spr) { const l = spr.getData('label'); if (l) l.destroy(); spr.destroy(); scene.remotes.delete(id); }
+      if (spr) { const l = spr.getData('label'); if (l) l.destroy(); const sh = spr.getData('shadow'); if (sh) sh.destroy(); spr.destroy(); scene.remotes.delete(id); }
     });
     room.onLeave(() => { room = null; hudNet('Solo — koneksi server terputus', 'solo'); });
   } catch (e) {
