@@ -85,6 +85,7 @@ const ASSETS = {
   town: 'assets/town.webp',
   field: 'assets/field.webp',
   atlas: '../../prototype/assets/hero-frames-atlas-v6.webp',
+  heroDir: 'assets/hero-dir-atlas.webp',
   battleUrl: '../../prototype/battle-fase0-standalone.html',
   battleHtml: null,
 };
@@ -206,7 +207,7 @@ class WorldScene extends Phaser.Scene {
   }
 
   async loadTexturesThenStart() {
-    const jobs = [['town', ASSETS.town], ['field', ASSETS.field], ['hero', ASSETS.atlas]];
+    const jobs = [['town', ASSETS.town], ['field', ASSETS.field], ['hero', ASSETS.atlas], ['heroDir', ASSETS.heroDir]];
     for (const [key, src] of jobs) {
       try {
         const img = await new Promise((res, rej) => {
@@ -217,6 +218,12 @@ class WorldScene extends Phaser.Scene {
           const tex = this.textures.addImage('hero', img);
           // Sel 448, 5 kolom — urutan sesuai hero-frames-v6.json (ID1-5, walk1-4, run1, run2, lompat, serang, dst.)
           for (let idx = 0; idx < 19; idx++) {
+            tex.add(String(idx), 0, (idx % 5) * 448, Math.floor(idx / 5) * 448, 448, 448);
+          }
+        } else if (key === 'heroDir') {
+          const tex = this.textures.addImage('heroDir', img);
+          // Sel 448, 5 kolom x 2 baris — baris 0: belakang (idle, jalan 1-4), baris 1: samping (idle, jalan 1-4)
+          for (let idx = 0; idx < 10; idx++) {
             tex.add(String(idx), 0, (idx % 5) * 448, Math.floor(idx / 5) * 448, 448, 448);
           }
         } else {
@@ -236,6 +243,11 @@ class WorldScene extends Phaser.Scene {
     // ±156 px/siklus; pada 285 px/s siklus penuh = 0,55 dtk → 4 frame ≈ 7,5 fps.
     // (Sebelumnya 9 fps: kaki melangkah setara 351 px/s → karakter terasa meluncur.)
     this.anims.create({ key: 'walk', frames: fr([5, 6, 7, 8]), frameRate: 7.5, repeat: -1 });
+    const frd = (idxs) => idxs.map((i) => ({ key: 'heroDir', frame: String(i) }));
+    this.anims.create({ key: 'idle-back', frames: frd([0]), frameRate: 5, repeat: -1 });
+    this.anims.create({ key: 'walk-back', frames: frd([1, 2, 3, 4]), frameRate: 7.5, repeat: -1 });
+    this.anims.create({ key: 'idle-side', frames: frd([5]), frameRate: 5, repeat: -1 });
+    this.anims.create({ key: 'walk-side', frames: frd([6, 7, 8, 9]), frameRate: 7.5, repeat: -1 });
 
     // Bayangan kontak: menambatkan karakter ke tanah peta (tanpa ini ia melayang).
     this.playerShadow = this.add.ellipse(0, 0, 64, 18, 0x14200e, 0.34);
@@ -246,6 +258,7 @@ class WorldScene extends Phaser.Scene {
     this.player.body.setSize(46, 26);
     this.player.body.setOffset(201, 404);
     this.player.setCollideWorldBounds(true);
+    this.player.setData('face', 'front');
     this.player.play('idle');
 
     this.cursors = this.input.keyboard.createCursorKeys();
@@ -272,6 +285,7 @@ class WorldScene extends Phaser.Scene {
       teleport: (fx, fy) => { this.player.setPosition(fx * this.mapW, fy * this.mapH); },
       gotoMap: (name) => this.loadMap(name, MAPS[name].spawn),
       forceEncounter: () => this.triggerEncounter(),
+      facing: () => ({ face: this.player.getData('face'), tex: this.player.texture.key, anim: this.player.anims.currentAnim ? this.player.anims.currentAnim.key : null, flip: this.player.flipX }),
       inBattle: () => battleOpen,
     };
   }
@@ -317,6 +331,19 @@ class WorldScene extends Phaser.Scene {
 
   onBattleClosed() { this.graceDist = 0; }
 
+  // Terapkan tampang sesuai arah hadap sprite: front = atlas hero (menghadap kamera),
+  // back/side = atlas arah. Samping menghadap kanan; kiri cukup dibalik (flipX).
+  poseFor(spr, moving) {
+    const face = spr.getData('face') || 'front';
+    const texKey = face === 'front' ? 'hero' : 'heroDir';
+    const anim = face === 'front' ? (moving ? 'walk' : 'idle')
+      : face === 'back' ? (moving ? 'walk-back' : 'idle-back')
+      : (moving ? 'walk-side' : 'idle-side');
+    if (spr.texture.key !== texKey) spr.setTexture(texKey, '0');
+    spr.setFlipX(face === 'side' ? !!spr.getData('flip') : false);
+    if (!spr.anims.currentAnim || spr.anims.currentAnim.key !== anim) spr.play(anim);
+  }
+
   update(time, delta) {
     // create() versi async: update() dipanggil Phaser sebelum startWorld selesai —
     // tanpa penjaga ini ia melempar error dan membunuh loop RAF secara permanen.
@@ -339,11 +366,13 @@ class WorldScene extends Phaser.Scene {
     const len = Math.hypot(vx, vy);
     if (len > 0) {
       p.setVelocity((vx / len) * SPEED, (vy / len) * SPEED);
-      if (vx < -4) p.setFlipX(true); else if (vx > 4) p.setFlipX(false);
-      if (p.anims.currentAnim.key !== 'walk') p.play('walk');
+      // Arah hadap dari sumbu dominan: atas = belakang, bawah = depan, samping = profil.
+      if (Math.abs(vy) >= Math.abs(vx)) p.setData('face', vy < 0 ? 'back' : 'front');
+      else { p.setData('face', 'side'); p.setData('flip', vx < 0); }
+      this.poseFor(p, true);
     } else {
       p.setVelocity(0, 0);
-      if (p.anims.currentAnim.key !== 'idle') p.play('idle');
+      this.poseFor(p, false);
     }
     p.setDepth(p.y);
     // Bayangan mengikuti tepat di bawah telapak (kaki frame di y=431 dari pusat 224,
@@ -396,8 +425,15 @@ class WorldScene extends Phaser.Scene {
         const rsh = spr.getData('shadow');
         if (rsh) rsh.setVisible(vis);
         if (vis) {
-          spr.x += (rp.x - spr.x) * 0.18;
-          spr.y += (rp.y - spr.y) * 0.18;
+          const rdx = rp.x - spr.x, rdy = rp.y - spr.y;
+          const rMoving = Math.hypot(rdx, rdy) > 1.2;
+          if (rMoving) {
+            if (Math.abs(rdy) >= Math.abs(rdx)) spr.setData('face', rdy < 0 ? 'back' : 'front');
+            else { spr.setData('face', 'side'); spr.setData('flip', rdx < 0); }
+          }
+          spr.x += rdx * 0.18;
+          spr.y += rdy * 0.18;
+          scene.poseFor(spr, rMoving);
           spr.setDepth(spr.y);
           if (rsh) { rsh.setPosition(spr.x + 3, spr.y + 69); rsh.setDepth(spr.y - 1); }
           const label = spr.getData('label');
@@ -427,6 +463,7 @@ async function connectNet(scene) {
       }).setOrigin(0.5, 1).setDepth(rp.y + 1);
       spr.setData('label', label);
       spr.setData('shadow', rsh);
+      spr.setData('face', 'front');
       scene.remotes.set(id, spr);
     });
     room.state.players.onRemove((rp, id) => {

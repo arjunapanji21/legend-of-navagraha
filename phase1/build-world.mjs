@@ -44,6 +44,7 @@ const assetsBlock = `const ASSETS = {
   town: ${jsStr(dataUri(client + '/assets/town-s.webp'))},
   field: ${jsStr(dataUri(client + '/assets/field-s.webp'))},
   atlas: ${jsStr(atlasUri)},
+  heroDir: ${jsStr(dataUri(client + '/assets/hero-dir-atlas.webp'))},
   battleUrl: null,
   battleHtml: ${jsStr(battleStandalone)},
 };`;
