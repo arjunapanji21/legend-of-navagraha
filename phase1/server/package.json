@@ -1,0 +1,21 @@
+{
+  "name": "phase1-world-server",
+  "version": "1.0.0",
+  "description": "Server Colyseus Fase 1 \u2014 room world (sinkronisasi posisi pemain)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@colyseus/schema": "^2.0.37",
+    "@colyseus/ws-transport": "^0.15.3",
+    "colyseus": "^0.15.57"
+  },
+  "devDependencies": {
+    "bufferutil": "^4.2.0",
+    "utf-8-validate": "^5.0.10"
+  }
+}

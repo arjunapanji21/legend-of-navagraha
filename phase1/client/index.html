@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fase 1 — Town &amp; Field | Adventure Turn-Based MMORPG</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: #10131a; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; }
+  #game { position: fixed; inset: 0; }
+  #game canvas { display: block; margin: 0 auto; }
+  .pill {
+    background: rgba(12, 16, 24, .78); color: #eef2f8; border: 1px solid rgba(255,255,255,.16);
+    border-radius: 999px; padding: 7px 14px; font-size: 14px; line-height: 1.25;
+    backdrop-filter: blur(4px); pointer-events: none; white-space: nowrap;
+  }
+  #hud-tl { position: fixed; top: 10px; left: 10px; z-index: 20; display: flex; flex-direction: column; gap: 6px; }
+  #hud-map { font-weight: 700; font-size: 16px; }
+  #hud-exp b { color: #ffd76a; }
+  #hud-tr { position: fixed; top: 10px; right: 10px; z-index: 20; text-align: right; }
+  #hud-net.online { color: #8fe3a8; }
+  #hud-net.solo { color: #c8cfdb; }
+  #hud-hint {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 20;
+    font-size: 13px; color: #d7dde8; max-width: 94vw; text-overflow: ellipsis; overflow: hidden;
+  }
+  #toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 30;
+    background: rgba(20, 28, 18, .9); color: #ffe9a8; border: 1px solid rgba(255, 215, 106, .5);
+    border-radius: 12px; padding: 10px 18px; font-size: 16px; font-weight: 600;
+    opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; text-align: center; max-width: 92vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #loading {
+    position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+    background: #10131a; color: #dfe6f2; font-size: 18px; letter-spacing: .04em;
+  }
+  #battle-wrap { position: fixed; inset: 0; z-index: 50; display: none; background: #000; }
+  #battle-wrap.open { display: block; }
+  #battle-frame { width: 100%; height: 100%; border: 0; display: block; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud-tl">
+  <div class="pill" id="hud-map">Kota Awal</div>
+  <div class="pill" id="hud-exp">Lv <b>1</b> · EXP <b>0</b></div>
+</div>
+<div id="hud-tr"><div class="pill" id="hud-net">Menghubungkan…</div></div>
+<div class="pill" id="hud-hint">Gerak: WASD / tombol panah / tahan &amp; seret layar</div>
+<div id="toast"></div>
+<div id="loading">Memuat dunia…</div>
+
+<div id="battle-wrap"><iframe id="battle-frame" title="Battle"></iframe></div>
+
+<script src="phaser.min.js"></script>
+<script>
+// Shim Buffer minimum untuk bundle colyseus.js 0.15 (msgpack internalnya mereferensikan
+// Buffer ala Node). Cukup untuk jalur encode/decode pesan Colyseus di browser.
+if (typeof window.process === 'undefined') {
+  // WS_NO_* memaksa ws (di dalam bundle colyseus.js) memakai fallback JS murni —
+  // tanpa ini ia mencoba memuat modul native Node (bufferutil/utf-8-validate) dan gagal.
+  window.process = {
+    env: { WS_NO_BUFFER_UTIL: '1', WS_NO_UTF_8_VALIDATE: '1' },
+    nextTick: (fn, ...a) => setTimeout(() => fn(...a), 0),
+  };
+}
+if (typeof window.Buffer === 'undefined') {
+  const TE = new TextEncoder();
+  window.Buffer = {
+    alloc: (n) => new Uint8Array(n),
+    allocUnsafe: (n) => new Uint8Array(n),
+    from: (d) => (typeof d === 'string' ? TE.encode(d) : d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d)),
+    byteLength: (d) => (typeof d === 'string' ? TE.encode(d).length : (d.byteLength != null ? d.byteLength : d.length)),
+    isBuffer: (b) => b instanceof Uint8Array,
+    isView: (b) => ArrayBuffer.isView(b),
+  };
+}
+</script>
+<script src="colyseus.js"></script>
+<script>
+// __ASSETS_START__
+const ASSETS = {
+  town: 'assets/town.webp',
+  field: 'assets/field.webp',
+  atlas: '../../prototype/assets/hero-frames-atlas-v6.webp',
+  battleUrl: '../../prototype/battle-fase0-standalone.html',
+  battleHtml: null,
+};
+// __ASSETS_END__
+const SERVER_URL = 'ws://localhost:2567';
+</script>
+<script>
+'use strict';
+window.__bootlog = ['script-mulai'];
+/* ===================== Simpan progres (lokal) ===================== */
+const SAVE_KEY = 'mmorpg-fase1-save';
+let save = { exp: 0 };
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.exp === 'number') save = s; } catch (e) {}
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+const levelOf = () => Math.floor(save.exp / 100) + 1;
+
+/* ===================== Data peta (rect dalam fraksi ukuran peta) ===================== */
+const MAPS = {
+  town: {
+    label: 'Kota Awal', img: 'town', w: 2048, h: 1152,
+    spawn: [0.47, 0.70],
+    colliders: [
+      [0, 0, 0.64, 0.26],        // deretan rumah atas
+      [0.64, 0, 0.16, 0.17],     // pohon besar kanan-atas
+      [0, 0.24, 0.165, 0.76],    // rumah kiri
+      [0.175, 0.30, 0.225, 0.26],// dua lapak pasar
+      [0.405, 0.42, 0.135, 0.17],// air mancur
+      [0.665, 0.10, 0.08, 0.32], // pilar kiri gerbang
+      [0.79, 0.24, 0.21, 0.34],  // pilar kanan + tembok
+      [0.755, 0.47, 0.245, 0.33],// semak kanan-bawah
+      [0.175, 0.72, 0.045, 0.11],// papan penunjuk
+    ],
+    portal: { rect: [0.735, 0.26, 0.075, 0.17], to: 'field', spawn: [0.045, 0.415] },
+    grass: [],
+  },
+  field: {
+    label: 'Padang Rumput', img: 'field', w: 1920, h: 1280,
+    spawn: [0.045, 0.415],
+    colliders: [
+      [0, 0, 1, 0.10],           // garis hutan atas
+      // pohon-pohon (rect kecil di titik pusat kanopi)
+      ...[[0.055,0.20],[0.105,0.225],[0.135,0.135],[0.245,0.155],[0.42,0.135],[0.555,0.125],
+          [0.70,0.155],[0.79,0.165],[0.875,0.20],[0.955,0.25],[0.025,0.72],[0.155,0.885],
+          [0.455,0.935],[0.685,0.915],[0.945,0.845],[0.985,0.635]]
+        .map(([cx, cy]) => [cx - 0.022, cy - 0.02, 0.045, 0.05]),
+      [0.515, 0.795, 0.075, 0.06], // batu tengah-bawah
+      [0.815, 0.775, 0.10, 0.075], // batu kanan-bawah
+    ],
+    portal: { rect: [0, 0.36, 0.03, 0.14], to: 'town', spawn: [0.70, 0.345] },
+    grass: [
+      [0.09, 0.295, 0.135, 0.075], [0.27, 0.185, 0.20, 0.08], [0.585, 0.205, 0.075, 0.055],
+      [0.685, 0.245, 0.155, 0.115], [0.015, 0.565, 0.14, 0.125], [0.26, 0.625, 0.215, 0.21],
+      [0.62, 0.635, 0.245, 0.155], [0.845, 0.475, 0.10, 0.075], [0.33, 0.615, 0.075, 0.05],
+      [0.72, 0.625, 0.06, 0.05],
+    ],
+  },
+};
+
+/* ===================== HUD ===================== */
+const $ = (id) => document.getElementById(id);
+function hudExp() { $('hud-exp').innerHTML = `Lv <b>${levelOf()}</b> · EXP <b>${save.exp}</b>`; }
+function hudMap(label) { $('hud-map').textContent = label; }
+function hudNet(text, cls) { const el = $('hud-net'); el.textContent = text; el.className = 'pill ' + cls; }
+let toastTimer = null;
+function toast(msg, ms = 2800) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+hudExp();
+
+/* ===================== Battle (iframe sematan) ===================== */
+let battleOpen = false;
+let battleResult = null;   // 'P' | 'E'
+let respawnPending = false;
+
+function openBattle() {
+  if (battleOpen) return;
+  battleOpen = true; battleResult = null;
+  const frame = $('battle-frame');
+  if (ASSETS.battleHtml) frame.srcdoc = ASSETS.battleHtml;
+  else frame.src = ASSETS.battleUrl + '?t=' + Date.now();
+  $('battle-wrap').classList.add('open');
+}
+function closeBattle() {
+  $('battle-wrap').classList.remove('open');
+  const frame = $('battle-frame');
+  frame.removeAttribute('src'); frame.removeAttribute('srcdoc');
+  battleOpen = false;
+  if (respawnPending) {
+    respawnPending = false;
+    if (window.__worldScene) window.__worldScene.loadMap('town', MAPS.town.spawn);
+    toast('Party musnah — Anda terbangun di Kota Awal. (+10 EXP)', 3400);
+  }
+  if (window.__worldScene) window.__worldScene.onBattleClosed();
+}
+window.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.type === 'battle-result' && battleOpen && !battleResult) {
+    battleResult = d.winner;
+    if (d.winner === 'P') { save.exp += 40; toast('Kemenangan! +40 EXP'); }
+    else { save.exp += 10; respawnPending = true; }
+    persist(); hudExp();
+  }
+  if (d.type === 'battle-return' && battleOpen) closeBattle();
+});
+
+/* ===================== Dunia Phaser ===================== */
+const SPEED = 285;
+
+class WorldScene extends Phaser.Scene {
+  constructor() { super('world'); }
+
+  // CATATAN: tekstur dimuat manual via Image() — Phaser Loader terbukti menggantung
+  // pada data URI besar di Chromium sandbox verifikasi (uji mentah Image(): 71 ms).
+  create() {
+    window.__bootlog.push('create');
+    window.__worldScene = this;
+    this.loadTexturesThenStart();
+  }
+
+  async loadTexturesThenStart() {
+    const jobs = [['town', ASSETS.town], ['field', ASSETS.field], ['hero', ASSETS.atlas]];
+    for (const [key, src] of jobs) {
+      try {
+        const img = await new Promise((res, rej) => {
+          const i = new Image(); i.onload = () => res(i); i.onerror = (e) => rej(e); i.src = src;
+        });
+        window.__bootlog.push('tex ' + key + ' ' + img.naturalWidth + 'x' + img.naturalHeight);
+        if (key === 'hero') {
+          const tex = this.textures.addImage('hero', img);
+          // Sel 448, 5 kolom — urutan sesuai hero-frames-v6.json (ID1-5, walk1-4, run1, run2, lompat, serang, dst.)
+          for (let idx = 0; idx < 19; idx++) {
+            tex.add(String(idx), 0, (idx % 5) * 448, Math.floor(idx / 5) * 448, 448, 448);
+          }
+        } else {
+          this.textures.addImage(key, img);
+        }
+      } catch (e) { window.__bootlog.push('tex-error ' + key); }
+    }
+    this.startWorld();
+  }
+
+  startWorld() {
+    window.__bootlog.push('startWorld');
+    this.ready = true;
+    const fr = (idxs) => idxs.map((i) => ({ key: 'hero', frame: String(i) }));
+    this.anims.create({ key: 'idle', frames: fr([0, 1, 2, 3, 4]), frameRate: 5, repeat: -1 });
+    this.anims.create({ key: 'walk', frames: fr([5, 6, 7, 8]), frameRate: 9, repeat: -1 });
+
+    this.player = this.physics.add.sprite(0, 0, 'hero', 0);
+    this.player.setDisplaySize(150, 150);
+    this.player.body.setSize(46, 26);
+    this.player.body.setOffset(201, 404);
+    this.player.setCollideWorldBounds(true);
+    this.player.play('idle');
+
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys('W,A,S,D');
+    this.colliders = this.physics.add.staticGroup();
+    this.remotes = new Map();
+    this.grassDist = 0;
+    this.graceDist = 0;
+    this.portalArmed = true;
+    this.lastX = 0; this.lastY = 0;
+    this.netTimer = 0;
+
+    this.cameras.main.setRoundPixels(true);
+    this.loadMap('town', MAPS.town.spawn);
+    $('loading').style.display = 'none';
+    connectNet(this);
+
+    // Kait uji otomatis
+    window.__world = {
+      scene: this,
+      map: () => this.mapName,
+      pos: () => ({ x: Math.round(this.player.x), y: Math.round(this.player.y) }),
+      exp: () => save.exp,
+      teleport: (fx, fy) => { this.player.setPosition(fx * this.mapW, fy * this.mapH); },
+      gotoMap: (name) => this.loadMap(name, MAPS[name].spawn),
+      forceEncounter: () => this.triggerEncounter(),
+      inBattle: () => battleOpen,
+    };
+  }
+
+  loadMap(name, spawnFrac) {
+    const def = MAPS[name];
+    this.mapName = name; this.mapDef = def;
+    this.mapW = def.w; this.mapH = def.h;
+    if (this.bg) this.bg.destroy();
+    this.bg = this.add.image(0, 0, def.img).setOrigin(0, 0).setDepth(-1000);
+    this.colliders.clear(true, true);
+    for (const [fx, fy, fw, fh] of def.colliders) {
+      const r = this.add.rectangle((fx + fw / 2) * def.w, (fy + fh / 2) * def.h, fw * def.w, fh * def.h);
+      this.physics.add.existing(r, true);
+      this.colliders.add(r);
+    }
+    if (this.playerCollider) this.playerCollider.destroy();
+    this.playerCollider = this.physics.add.collider(this.player, this.colliders);
+    this.physics.world.setBounds(24, 56, def.w - 48, def.h - 80);
+    this.cameras.main.setBounds(0, 0, def.w, def.h);
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
+    this.player.setPosition(spawnFrac[0] * def.w, spawnFrac[1] * def.h);
+    this.player.setVelocity(0, 0);
+    this.grassRects = def.grass.map(([fx, fy, fw, fh]) =>
+      new Phaser.Geom.Rectangle(fx * def.w, fy * def.h, fw * def.w, fh * def.h));
+    const p = def.portal.rect;
+    this.portalRect = new Phaser.Geom.Rectangle(p[0] * def.w, p[1] * def.h, p[2] * def.w, p[3] * def.h);
+    this.portalArmed = false; // harus keluar zona dulu sebelum portal aktif
+    this.grassDist = 0; this.graceDist = 0;
+    this.lastX = this.player.x; this.lastY = this.player.y;
+    hudMap(def.label);
+    this.syncRemoteVisibility();
+  }
+
+  inGrass(x, y) { return this.grassRects && this.grassRects.some((r) => r.contains(x, y)); }
+
+  triggerEncounter() {
+    if (battleOpen || this.mapName !== 'field') return;
+    this.player.setVelocity(0, 0);
+    this.cameras.main.flash(160, 255, 255, 255);
+    this.time.delayedCall(220, () => openBattle());
+  }
+
+  onBattleClosed() { this.graceDist = 0; }
+
+  update(time, delta) {
+    // create() versi async: update() dipanggil Phaser sebelum startWorld selesai —
+    // tanpa penjaga ini ia melempar error dan membunuh loop RAF secara permanen.
+    if (!this.ready) return;
+    const p = this.player;
+    if (battleOpen) { p.setVelocity(0, 0); return; }
+
+    // --- Input gerak ---
+    let vx = 0, vy = 0;
+    const k = this.keys, c = this.cursors;
+    if (k.A.isDown || c.left.isDown) vx -= 1;
+    if (k.D.isDown || c.right.isDown) vx += 1;
+    if (k.W.isDown || c.up.isDown) vy -= 1;
+    if (k.S.isDown || c.down.isDown) vy += 1;
+    if (vx === 0 && vy === 0 && this.input.activePointer.isDown) {
+      const wp = this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
+      const dx = wp.x - p.x, dy = wp.y - p.y;
+      if (Math.hypot(dx, dy) > 10) { vx = dx; vy = dy; }
+    }
+    const len = Math.hypot(vx, vy);
+    if (len > 0) {
+      p.setVelocity((vx / len) * SPEED, (vy / len) * SPEED);
+      if (vx < -4) p.setFlipX(true); else if (vx > 4) p.setFlipX(false);
+      if (p.anims.currentAnim.key !== 'walk') p.play('walk');
+    } else {
+      p.setVelocity(0, 0);
+      if (p.anims.currentAnim.key !== 'idle') p.play('idle');
+    }
+    p.setDepth(p.y);
+
+    // --- Portal ---
+    const inPortal = this.portalRect.contains(p.x, p.y);
+    if (!inPortal) this.portalArmed = true;
+    else if (this.portalArmed) {
+      this.portalArmed = false;
+      const dest = this.mapDef.portal;
+      this.cameras.main.fadeOut(220, 0, 0, 0);
+      this.time.delayedCall(240, () => {
+        this.loadMap(dest.to, dest.spawn);
+        this.cameras.main.fadeIn(220, 0, 0, 0);
+      });
+      return;
+    }
+
+    // --- Encounter di rumput tinggi ---
+    const moved = Math.hypot(p.x - this.lastX, p.y - this.lastY);
+    this.lastX = p.x; this.lastY = p.y;
+    if (this.mapName === 'field' && moved > 0) {
+      if (this.graceDist < 260) { this.graceDist += moved; }
+      else if (this.inGrass(p.x, p.y)) {
+        this.grassDist += moved;
+        if (this.grassDist > 80) {
+          this.grassDist = 0;
+          if (Math.random() < 0.28) { this.triggerEncounter(); return; }
+        }
+      }
+    }
+
+    // --- Sinkronisasi jaringan ---
+    this.netTimer += delta;
+    if (room && this.netTimer > 120) {
+      this.netTimer = 0;
+      room.send('move', { x: Math.round(p.x), y: Math.round(p.y), map: this.mapName });
+    }
+    // Interpolasi pemain lain
+    if (room) {
+      room.state.players.forEach((rp, id) => {
+        if (id === room.sessionId) return;
+        const spr = this.remotes.get(id);
+        if (!spr) return;
+        const vis = rp.map === this.mapName;
+        spr.setVisible(vis);
+        if (vis) {
+          spr.x += (rp.x - spr.x) * 0.18;
+          spr.y += (rp.y - spr.y) * 0.18;
+          spr.setDepth(spr.y);
+          const label = spr.getData('label');
+          if (label) { label.setPosition(spr.x, spr.y - 92); label.setDepth(spr.y + 1); }
+        }
+      });
+    }
+  }
+
+  syncRemoteVisibility() { /* visibilitas diatur tiap frame di update() */ }
+}
+
+/* ===================== Jaringan (Colyseus, fallback solo) ===================== */
+let room = null;
+async function connectNet(scene) {
+  try {
+    const client = new Colyseus.Client(SERVER_URL);
+    room = await client.joinOrCreate('world', { name: 'Arjuna' });
+    hudNet('Online — server lokal terhubung', 'online');
+    room.state.players.onAdd((rp, id) => {
+      if (id === room.sessionId) return;
+      const spr = scene.add.sprite(rp.x, rp.y, 'hero', 0);
+      spr.setDisplaySize(150, 150); spr.setTint(0xa9c9ff); spr.play('idle');
+      const label = scene.add.text(rp.x, rp.y - 92, rp.name, {
+        fontSize: '15px', color: '#dbeafe', fontFamily: 'Segoe UI, sans-serif',
+      }).setOrigin(0.5, 1).setDepth(rp.y + 1);
+      spr.setData('label', label);
+      scene.remotes.set(id, spr);
+    });
+    room.state.players.onRemove((rp, id) => {
+      const spr = scene.remotes.get(id);
+      if (spr) { const l = spr.getData('label'); if (l) l.destroy(); spr.destroy(); scene.remotes.delete(id); }
+    });
+    room.onLeave(() => { room = null; hudNet('Solo — koneksi server terputus', 'solo'); });
+  } catch (e) {
+    room = null;
+    hudNet('Solo — server lokal tidak aktif', 'solo');
+  }
+}
+
+window.__bootlog.push('game-dibuat');
+// Uji RAF dulu: di sebagian lingkungan headless RAF tidak pernah menyala sehingga
+// loop Phaser membeku di frame 0 — di sana loop dijalankan via setTimeout.
+function bootGame(useTimeoutLoop) {
+  window.__game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    backgroundColor: '#10131a',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 1060, height: 660 },
+    physics: { default: 'arcade', arcade: { debug: false } },
+    fps: useTimeoutLoop ? { target: 60, forceSetTimeOut: true } : undefined,
+    scene: WorldScene,
+  });
+}
+let rafFired = false;
+requestAnimationFrame(() => { rafFired = true; bootGame(false); });
+setTimeout(() => { if (!rafFired) { window.__bootlog.push('raf-mati-loop-timeout'); bootGame(true); } }, 1200);
+</script>
+</body>
+</html>

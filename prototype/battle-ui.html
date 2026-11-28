@@ -516,6 +516,11 @@ function showEnd() {
     : 'Karakter utama tumbang — party musnah, sesuai aturan Atlantica.';
   $('overlay').style.display = 'flex';
   window.__battleResult = S.winner;
+  // Mode sematan (di dalam dunia Fase 1): kabari halaman induk hasilnya.
+  if (window.parent !== window) {
+    $('btn-again').textContent = 'Kembali ke Dunia';
+    parent.postMessage({ type: 'battle-result', winner: S.winner, round: S.round }, '*');
+  }
 }
 
 $('btn-auto').onclick = () => {
@@ -529,7 +534,10 @@ $('btn-end').onclick = () => {
   endPhase(S); selected = null; pendingAction = null;
   render(); afterPhaseChange();
 };
-$('btn-again').onclick = () => location.reload();
+$('btn-again').onclick = () => {
+  if (window.parent !== window) { parent.postMessage({ type: 'battle-return' }, '*'); return; }
+  location.reload();
+};
 
 // Harness uji: buka ?auto=1 untuk battle AI vs AI sampai selesai.
 window.__startBattle = (seed = 7) => {
