@@ -17,9 +17,80 @@
   #hud-tl { position: fixed; top: 10px; left: 10px; z-index: 20; display: flex; flex-direction: column; gap: 6px; }
   #hud-map { font-weight: 700; font-size: 16px; }
   #hud-exp b { color: #ffd76a; }
-  #hud-tr { position: fixed; top: 10px; right: 10px; z-index: 20; text-align: right; }
+  #hud-tr { position: fixed; top: 10px; right: 10px; z-index: 20; display: flex; gap: 6px; justify-content: flex-end; }
+  #hud-mute { cursor: pointer; font-size: 15px; line-height: 1; }
   #hud-net.online { color: #8fe3a8; }
   #hud-net.solo { color: #c8cfdb; }
+  /* ===== Bahasa desain Navagraha di HUD dunia ===== */
+  .paperw { background: linear-gradient(180deg,#f6efdd,#eee1c2); border: 2px solid #7c5c2a; border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(0,0,0,.4), inset 0 1px 0 #fffdf4; color: #2e2118; }
+  #hud-tl { pointer-events: none; }
+  #plate { display: flex; gap: 10px; padding: 8px 12px 8px 8px; width: 272px; pointer-events: auto; }
+  #plate-av { width: 54px; height: 54px; border-radius: 50%; border: 2.5px solid #b98a2e; object-fit: cover; background: #e9dcbc; }
+  .plate-main { flex: 1; min-width: 0; }
+  .plate-name { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 7px; }
+  .lvtag { background: #22314f; color: #f6dd9a; font-size: 10.5px; font-weight: 800; border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+  .bar { height: 7px; background: #d8c9a3; border: 1px solid #a68d55; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .bar div { height: 100%; transition: width .3s; }
+  .bar.hp div { background: linear-gradient(90deg,#c0392b,#e2574c); width: 100%; }
+  .bar.mp div { background: linear-gradient(90deg,#31517e,#4a74a8); width: 100%; }
+  .bar.xp { height: 6px; } .bar.xp div { background: linear-gradient(90deg,#d9a83e,#f6dd9a); width: 0%; }
+  .plate-sub { font-size: 10.3px; color: #6b5a44; font-weight: 700; margin-top: 3px; white-space: nowrap; }
+  #hud-tr { flex-direction: column; align-items: flex-end; }
+  #minimap { position: relative; width: 118px; height: 118px; border-radius: 50%; border: 3px solid #b98a2e;
+    overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,.45); background: #22301c; pointer-events: auto; }
+  #mm-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #mm-dot { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #ffd34d;
+    border: 2px solid #7c2d12; left: 50%; top: 50%; transform: translate(-50%,-50%); box-shadow: 0 0 8px #ffd34d; }
+  #mm-label { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(20,26,40,.82); color: #f6dd9a;
+    font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-align: center; padding: 3px 0 4px; }
+  #hud-btns { display: flex; gap: 7px; pointer-events: auto; }
+  .ibtn { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 17px; color: #2e2118; position: relative; font-family: inherit; }
+  .ibtn:hover { filter: brightness(1.06); }
+  .ibtn .dot { position: absolute; top: 3px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #c0392b; border: 1.5px solid #fff; }
+  .netpill { font-size: 11px; padding: 4px 10px; }
+  /* ===== Panel Formasi & Karakter ===== */
+  #formasi-panel { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+    background: rgba(8,10,16,.55); }
+  #formasi-panel.open { display: flex; }
+  .fp-page { width: min(1040px, 97vw); max-height: 95vh; overflow: auto; border-radius: 14px; }
+  .fp-head { display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(180deg,#4a3520,#3a2a14); color: #f6dd9a; padding: 10px 16px;
+    font-family: Georgia, 'Times New Roman', serif; letter-spacing: .12em; font-weight: 700; font-size: 16px; }
+  .fp-head .sp { flex: 1; }
+  .fp-head .gold { font-family: inherit; letter-spacing: 0; font-size: 13.5px; }
+  #fp-close { background: rgba(246,221,154,.14); color: #f6dd9a; border: 1.5px solid rgba(246,221,154,.55);
+    border-radius: 99px; padding: 5px 14px; font-weight: 700; cursor: pointer; font-size: 12.5px; }
+  .fp-cols { display: grid; grid-template-columns: 252px 1fr 272px; gap: 13px; padding: 13px; }
+  .fp-card { background: rgba(255,253,246,.55); border: 1.5px solid rgba(124,92,42,.5); border-radius: 12px; padding: 11px; }
+  .fp-card-h { background: linear-gradient(180deg,#4a3520,#3a2a14); color: #f6dd9a; margin: -11px -11px 10px;
+    padding: 7px 12px; border-radius: 10px 10px 0 0; font-family: Georgia, serif; letter-spacing: .1em;
+    font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; align-items: baseline; }
+  .fp-card-h span { font-family: system-ui; letter-spacing: 0; font-size: 10.5px; color: #bcd0ff; font-weight: 600; }
+  .frow { display: grid; grid-template-columns: 74px repeat(3, 1fr); gap: 8px; align-items: stretch; margin-bottom: 8px; }
+  .frow .flab { display: flex; align-items: center; font-size: 9.8px; font-weight: 800; letter-spacing: .05em; color: #6b5a44; line-height: 1.3; }
+  .fcell { background: rgba(255,255,255,.55); border: 1.5px solid rgba(124,92,42,.45); border-radius: 10px;
+    padding: 8px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; text-align: center; }
+  .fcell:hover { filter: brightness(1.05); }
+  .fcell.main { border: 2.5px solid #e3b959; background: #fdf3d0; }
+  .fcell.sel { outline: 3px solid #b03a2e; outline-offset: 1px; }
+  .fcell .med { width: 42px; height: 42px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; border: 2px solid #f6dd9a; box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
+  .fcell b { font-size: 11px; } .fcell span { font-size: 9.8px; color: #6b5a44; }
+  .fp-note { font-size: 11px; color: #6b5a44; line-height: 1.5; }
+  .fp-note b.red { color: #b03a2e; }
+  #fp-reset { margin-top: 8px; background: linear-gradient(180deg,#fdf6df,#e8d5a4); border: 1.5px solid #7c5c2a;
+    color: #4a3208; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; font-size: 12px;
+    box-shadow: 0 2px 0 #7c5c2a; }
+  .eqrow { display: flex; gap: 9px; align-items: center; background: rgba(255,255,255,.5);
+    border: 1px solid rgba(124,92,42,.35); border-radius: 9px; padding: 7px 9px; margin-bottom: 7px; }
+  .eqrow .med { width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 12px;
+    display: flex; align-items: center; justify-content: center; border: 2px solid #f6dd9a; flex: none; }
+  .eqrow b { font-size: 12px; display: block; } .eqrow span { font-size: 10.5px; color: #6b5a44; }
+  .relic { margin-left: auto; font-size: 9.5px; font-weight: 800; color: #8a6414; border: 1.5px solid #d9a83e;
+    border-radius: 6px; padding: 2px 6px; }
+  @media (max-width: 900px) { .fp-cols { grid-template-columns: 1fr; } #minimap { width: 92px; height: 92px; } #plate { width: 232px; } }
   #hud-hint {
     position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 20;
     font-size: 13px; color: #d7dde8; max-width: 94vw; text-overflow: ellipsis; overflow: hidden;
@@ -38,21 +109,82 @@
   #battle-wrap { position: fixed; inset: 0; z-index: 50; display: none; background: #000; }
   #battle-wrap.open { display: block; }
   #battle-frame { width: 100%; height: 100%; border: 0; display: block; }
+  #battle-host { position: absolute; inset: 0; }
+  #battle-loading { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: #d8e2c8; background: #101408; font: 600 17px/1.4 system-ui, sans-serif; z-index: 2; text-align: center; padding: 24px; }
+  #battle-loading.show { display: flex; }
+  #battle-fallback { position: absolute; inset: 0; display: none; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: #101408; color: #e8eedd; z-index: 3; text-align: center; padding: 24px; font: 15px/1.5 system-ui, sans-serif; }
+  #battle-fallback.show { display: flex; }
+  #battle-fallback button { background: #2e4a22; color: #fff; border: 1px solid #7fae5c; border-radius: 999px; padding: 10px 22px; font-size: 15px; font-weight: 600; cursor: pointer; }
 </style>
+<!--__BATTLE_STYLE__-->
 </head>
 <body>
 <div id="game"></div>
 
 <div id="hud-tl">
-  <div class="pill" id="hud-map">Kota Awal</div>
-  <div class="pill" id="hud-exp">Lv <b>1</b> · EXP <b>0</b></div>
+  <div id="plate" class="paperw">
+    <img id="plate-av" alt="Arjuna">
+    <div class="plate-main">
+      <div class="plate-name">Arjuna <span class="lvtag" id="plate-lv">Lv. 1</span></div>
+      <div class="bar hp"><div></div></div>
+      <div class="bar mp"><div></div></div>
+      <div class="bar xp"><div id="bar-xp"></div></div>
+      <div class="plate-sub" id="plate-sub">HP 620/620 · MP 150/150 · EXP 0/100</div>
+    </div>
+  </div>
 </div>
-<div id="hud-tr"><div class="pill" id="hud-net">Menghubungkan…</div></div>
+<div id="hud-tr">
+  <div id="minimap"><img id="mm-img" alt=""><div id="mm-dot"></div><div id="mm-label">KOTA AWAL</div></div>
+  <div id="hud-btns">
+    <button class="ibtn paperw" id="btn-formasi" type="button" title="Formasi &amp; Karakter (F)">▦</button>
+    <button class="ibtn paperw" id="btn-tas" type="button" title="Tas">🎒</button>
+    <button class="ibtn paperw" id="btn-quest" type="button" title="Quest">📜<span class="dot"></span></button>
+    <button class="ibtn paperw" id="hud-mute" type="button" title="Suara: nyala / bisu">🔊</button>
+  </div>
+  <div class="pill netpill" id="hud-net">Menghubungkan…</div>
+</div>
+<div id="formasi-panel"><div class="fp-page paperw">
+  <div class="fp-head"><span>FORMASI &amp; KARAKTER</span><span class="sp"></span><span class="gold">🪙 12.450 Emas</span><button id="fp-close" type="button">✕ Tutup</button></div>
+  <div class="fp-cols">
+    <div class="fp-card" style="padding:0;overflow:hidden">
+      <img id="fp-av" alt="Arjuna" style="width:100%;height:196px;object-fit:cover;object-position:50% 12%;display:block">
+      <div style="padding:10px 12px">
+        <div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:17px">Arjuna</b><span style="font-size:11.5px;color:#6b5a44">Pedang · <span id="fp-lv">Lv. 1</span></span></div>
+        <div style="background:#fdf3d0;border:1.5px solid #d9a83e;border-radius:9px;padding:7px 10px;margin:8px 0;font-size:11.8px;line-height:1.45">
+          <b>☀ Berkah Surya — Sang Pemimpin</b> <span class="relic" style="float:right">TINGKAT II</span><br>
+          <span style="color:#6b5a44">Aura party +5% · Pemulihan AP lebih cepat</span></div>
+        <div style="font-size:12.3px;line-height:1.9">
+          ⚔ Serangan <b style="float:right">128</b><br>🛡 Pertahanan <b style="float:right">86</b><br>
+          ❤ HP <b style="float:right">620</b><br>✦ MP <b style="float:right">150</b><br>
+          ➤ Kecepatan <b style="float:right">74</b><br>♛ Leadership <b style="float:right">8/8</b></div>
+      </div>
+    </div>
+    <div class="fp-card">
+      <div class="fp-card-h">FORMASI 3 × 3 <span>Klik dua unit untuk menukar posisi</span></div>
+      <div id="fp-grid"></div>
+      <div class="fp-note">▲ Baris paling atas = <b>DEPAN</b> (paling dekat musuh) · paling bawah = <b>BELAKANG</b>. Baris depan melindungi baris di belakangnya dari serangan melee. Jika <b class="red">karakter utama gugur, party kalah</b> — jaga posisinya. Formasi tersimpan otomatis dan berlaku di battle berikutnya.</div>
+      <button id="fp-reset" type="button">↺ Atur Ulang Formasi</button>
+    </div>
+    <div>
+      <div class="fp-card" style="margin-bottom:13px">
+        <div class="fp-card-h">PERLENGKAPAN — ARJUNA</div>
+        <div class="eqrow"><div class="med" style="background:#8a6414">P</div><div><b>Pedang Bintang +2</b><span>ATK +24 · Relik bintang</span></div><span class="relic">RELIK</span></div>
+        <div class="eqrow"><div class="med" style="background:#7a5c38">R</div><div><b>Rompi Berlapis</b><span>DEF +12</span></div></div>
+        <div class="eqrow"><div class="med" style="background:#8e5aa8">J</div><div><b>Jimat Surya</b><span>Aura +2% · dari quest Chandra</span></div></div>
+        <div class="eqrow" style="opacity:.55"><div class="med" style="background:#b9ac8d">—</div><div><b>Perisai</b><span>Slot kosong</span></div></div>
+      </div>
+      <div class="fp-card">
+        <div class="fp-card-h">UNIT TERPILIH <span id="fp-sel-grade">—</span></div>
+        <div id="fp-sel" style="font-size:12.3px;line-height:1.55">Klik unit pada formasi untuk melihat detailnya, lalu klik unit lain untuk menukar posisi mereka.</div>
+      </div>
+    </div>
+  </div>
+</div></div>
 <div class="pill" id="hud-hint">Gerak: WASD / tombol panah / tahan &amp; seret layar</div>
 <div id="toast"></div>
 <div id="loading">Memuat dunia…</div>
 
-<div id="battle-wrap"><iframe id="battle-frame" title="Battle"></iframe></div>
+<div id="battle-wrap"><iframe id="battle-frame" title="Battle"></iframe><!--__BATTLE_DOM__--><div id="battle-loading">Memuat battle…</div><div id="battle-fallback"><div>Battle gagal dimuat di perangkat ini.</div><button id="battle-retry" type="button">Coba Muat Lagi</button><button id="battle-abort" type="button">Kembali ke Dunia</button></div></div>
 
 <script src="phaser.min.js"></script>
 <script>
@@ -86,6 +218,13 @@ const ASSETS = {
   field: 'assets/field.webp',
   atlas: '../../prototype/assets/hero-frames-atlas-v6.webp',
   heroDir: 'assets/hero-dir-atlas.webp',
+  treeA: 'assets/tree-a.webp',
+  treeB: 'assets/tree-b.webp',
+  avatar: 'assets/avatar.png',
+  houseA: 'assets/prop-house-a.webp', houseB: 'assets/prop-house-b.webp',
+  stall: 'assets/prop-stall.webp', fountain: 'assets/prop-fountain.webp',
+  sign: 'assets/prop-sign.webp', crates: 'assets/prop-crates.webp',
+  pillar: 'assets/prop-pillar.webp',
   battleUrl: '../../prototype/battle-fase0-standalone.html',
   battleHtml: null,
 };
@@ -106,73 +245,251 @@ const levelOf = () => Math.floor(save.exp / 100) + 1;
 const MAPS = {
   town: {
     label: 'Kota Awal', img: 'town', w: 2048, h: 1152,
-    spawn: [0.47, 0.70],
-    colliders: [
-      [0, 0, 0.64, 0.26],        // deretan rumah atas
-      [0.64, 0, 0.16, 0.17],     // pohon besar kanan-atas
-      [0, 0.24, 0.165, 0.76],    // rumah kiri
-      [0.175, 0.30, 0.225, 0.26],// dua lapak pasar
-      [0.405, 0.42, 0.135, 0.17],// air mancur
-      [0.665, 0.10, 0.08, 0.32], // pilar kiri gerbang
-      [0.79, 0.24, 0.21, 0.34],  // pilar kanan + tembok
-      [0.755, 0.47, 0.245, 0.33],// semak kanan-bawah
-      [0.175, 0.72, 0.045, 0.11],// papan penunjuk
+    spawn: [0.50, 0.62],
+    // Lantai kota kini bersih (lukisan hanya tanah, plaza, dan jalan) —
+    // semua benda adalah PROPS: objek terpisah dengan collider di pangkalnya,
+    // sehingga pemain hanya bisa berjalan di lantai dan tidak bisa lagi
+    // menaiki lapak / air mancur / rumah (keluhan Arjuna 2026-11-30).
+    colliders: [],
+    // [kunci gambar, fx, fy pangkal, tinggi tampil px, lebar collider, tinggi collider, flip]
+    props: [
+      ['houseA', 0.115, 0.335, 300, 185, 46, 0],
+      ['houseB', 0.885, 0.330, 235, 200, 44, 0],
+      ['houseA', 0.130, 0.940, 300, 185, 46, 1],
+      ['houseB', 0.875, 0.950, 235, 200, 44, 1],
+      ['stall', 0.235, 0.475, 215, 180, 50, 0],
+      ['stall', 0.755, 0.475, 215, 180, 50, 1],
+      ['fountain', 0.500, 0.475, 190, 215, 54, 0],
+      ['crates', 0.335, 0.520, 95, 100, 30, 0],
+      ['crates', 0.665, 0.530, 95, 100, 30, 1],
+      ['sign', 0.625, 0.700, 105, 26, 16, 0],
+      ['pillar', 0.972, 0.415, 175, 52, 30, 0],
+      ['pillar', 0.972, 0.575, 175, 52, 30, 0],
     ],
-    portal: { rect: [0.735, 0.26, 0.075, 0.17], to: 'field', spawn: [0.045, 0.415] },
+    trees: [
+      [0.045, 0.16, 0, 1.00, 0], [0.680, 0.13, 0, 0.90, 0], [0.035, 0.62, 1, 0.90, 1],
+      [0.360, 0.97, 1, 1.00, 0], [0.965, 0.90, 0, 1.00, 1],
+    ],
+    portal: { rect: [0.945, 0.435, 0.055, 0.13], to: 'field', spawn: [0.045, 0.415] },
     grass: [],
   },
   field: {
     label: 'Padang Rumput', img: 'field', w: 1920, h: 1280,
     spawn: [0.045, 0.415],
     colliders: [
-      [0, 0, 1, 0.10],           // garis hutan atas
-      // pohon-pohon (rect kecil di titik pusat kanopi)
-      ...[[0.055,0.20],[0.105,0.225],[0.135,0.135],[0.245,0.155],[0.42,0.135],[0.555,0.125],
-          [0.70,0.155],[0.79,0.165],[0.875,0.20],[0.955,0.25],[0.025,0.72],[0.155,0.885],
-          [0.455,0.935],[0.685,0.915],[0.945,0.845],[0.985,0.635]]
-        .map(([cx, cy]) => [cx - 0.022, cy - 0.02, 0.045, 0.05]),
-      [0.515, 0.795, 0.075, 0.06], // batu tengah-bawah
-      [0.815, 0.775, 0.10, 0.075], // batu kanan-bawah
+      // Garis hutan pinus mengikuti tepian visualnya (diukur dari gambar,
+      // bertangga 6 ruas) — dulu hanya 0.10 rata sehingga pemain bisa
+      // berdiri di atas lukisan tajuk pinus.
+      [0.00, 0, 0.12, 0.175], [0.12, 0, 0.13, 0.165], [0.25, 0, 0.20, 0.128],
+      [0.45, 0, 0.20, 0.133], [0.65, 0, 0.17, 0.118], [0.82, 0, 0.18, 0.150],
+      // Garis pagar keliling (selatan, timur, barat dengan celah jalan tanah)
+      [0, 0.962, 1, 0.038], [0.988, 0, 0.012, 1],
+      [0, 0, 0.012, 0.35], [0, 0.46, 0.012, 0.54],
+      // collider pohon dibuat dari data trees di loadMap (pangkal batang)
+      [0.265, 0.905, 0.07, 0.075],  // batu besar kiri-bawah
+      [0.445, 0.775, 0.05, 0.05],   // batu kecil tengah
+      [0.825, 0.75, 0.10, 0.08],    // batu besar kanan
     ],
-    portal: { rect: [0, 0.36, 0.03, 0.14], to: 'town', spawn: [0.70, 0.345] },
+    // Pagar kayu yang DIGAMBAR di garis batas: ruas horizontal [fx1, fx2, fy]
+    // dan vertikal [fx, fy1, fy2, 'v'] — pemain melihat persis di mana area
+    // yang bisa dijelajahi berakhir.
+    fences: [
+      [0.00, 0.12, 0.175], [0.12, 0.25, 0.165], [0.25, 0.45, 0.128],
+      [0.45, 0.65, 0.133], [0.65, 0.82, 0.118], [0.82, 1.00, 0.150],
+      [0.00, 1.00, 0.962],
+      [0.988, 0.00, 1.00, 'v'],
+      [0.012, 0.00, 0.35, 'v'], [0.012, 0.46, 1.00, 'v'],
+    ],
+    // Pohon sebagai OBJEK terpisah dari latar: [fx, fy pangkal, varian 0=A/1=B, skala, flip]
+    trees: [
+      [0.07, 0.37, 0, 1.05, 0], [0.16, 0.39, 1, 0.95, 0], [0.30, 0.33, 0, 1.10, 1],
+      [0.45, 0.32, 1, 1.00, 0], [0.58, 0.31, 0, 0.95, 0], [0.71, 0.33, 1, 1.08, 1],
+      [0.82, 0.31, 0, 1.00, 0], [0.93, 0.30, 1, 0.92, 0],
+      [0.10, 0.86, 1, 1.05, 0], [0.28, 0.97, 0, 1.12, 0], [0.47, 0.90, 1, 0.98, 1],
+      [0.62, 0.97, 0, 1.05, 0], [0.78, 0.88, 1, 1.10, 0], [0.93, 0.92, 0, 1.00, 1],
+      [0.97, 0.68, 0, 0.90, 0], [0.03, 0.80, 1, 0.95, 1],
+    ],
+    portal: { rect: [0, 0.36, 0.03, 0.14], to: 'town', spawn: [0.895, 0.50] },
     grass: [
-      [0.09, 0.295, 0.135, 0.075], [0.27, 0.185, 0.20, 0.08], [0.585, 0.205, 0.075, 0.055],
-      [0.685, 0.245, 0.155, 0.115], [0.015, 0.565, 0.14, 0.125], [0.26, 0.625, 0.215, 0.21],
-      [0.62, 0.635, 0.245, 0.155], [0.845, 0.475, 0.10, 0.075], [0.33, 0.615, 0.075, 0.05],
-      [0.72, 0.625, 0.06, 0.05],
+      [0.07, 0.20, 0.24, 0.15], [0.34, 0.19, 0.17, 0.13], [0.56, 0.21, 0.17, 0.13],
+      [0.00, 0.50, 0.17, 0.13], [0.85, 0.44, 0.15, 0.12],
+      [0.15, 0.58, 0.21, 0.20], [0.55, 0.59, 0.21, 0.14], [0.78, 0.82, 0.19, 0.11],
     ],
   },
 };
 
 /* ===================== HUD ===================== */
 const $ = (id) => document.getElementById(id);
-function hudExp() { $('hud-exp').innerHTML = `Lv <b>${levelOf()}</b> · EXP <b>${save.exp}</b>`; }
-function hudMap(label) { $('hud-map').textContent = label; }
-function hudNet(text, cls) { const el = $('hud-net'); el.textContent = text; el.className = 'pill ' + cls; }
+function hudExp() {
+  const lv = levelOf(), into = save.exp % 100;
+  $('plate-lv').textContent = 'Lv. ' + lv;
+  $('bar-xp').style.width = into + '%';
+  $('plate-sub').textContent = `HP 620/620 · MP 150/150 · EXP ${into}/100`;
+  const fl = $('fp-lv'); if (fl) fl.textContent = 'Lv. ' + lv;
+}
+function hudMap(label) { $('mm-label').textContent = label.toUpperCase(); }
+function hudNet(text, cls) { const el = $('hud-net'); el.textContent = text; el.className = 'pill netpill ' + cls; }
+function setMinimap(def) { $('mm-img').src = ASSETS[def.img]; }
 let toastTimer = null;
 function toast(msg, ms = 2800) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 hudExp();
+$('plate-av').src = ASSETS.avatar;
+$('fp-av').src = ASSETS.avatar;
+
+// ===== Panel Formasi & Karakter (desain UI, bisa menukar posisi) =====
+const ROSTER = [
+  { name: 'Arjuna', cls: 'Sword Main', sub: 'Pedang · Utama', mono: 'A', color: '#b03a2e', row: 1, col: 1, hp: 620, skill: 'Tebasan Silang — pola silang, 1,5×', grade: 'UTAMA' },
+  { name: 'Swordsman', cls: 'Swordsman', sub: 'Pedang', mono: 'S', color: '#6e4a26', row: 0, col: 0, hp: 500, skill: 'Sayatan Baris — pola baris', grade: 'C' },
+  { name: 'Viking', cls: 'Viking', sub: 'Kapak', mono: 'V', color: '#b3502e', row: 0, col: 1, hp: 560, skill: 'Baris Menghantam — pola satu baris, 1,3×', grade: 'B' },
+  { name: 'Spearman', cls: 'Spearman', sub: 'Tombak', mono: 'S', color: '#2e7f86', row: 0, col: 2, hp: 470, skill: 'Tusukan Kolom — pola kolom', grade: 'C' },
+  { name: 'Monk', cls: 'Monk', sub: 'Penyembuh', mono: 'M', color: '#7a4a9e', row: 1, col: 0, hp: 430, skill: 'Doa Pemulihan — menyembuhkan kawan', grade: 'B' },
+  { name: 'Archer', cls: 'Archer', sub: 'Panah', mono: 'A', color: '#4a7c43', row: 1, col: 2, hp: 390, skill: 'Hujan Panah — pola baris belakang', grade: 'C' },
+  { name: 'Shaman', cls: 'Shaman', sub: 'Sihir', mono: 'S', color: '#8e5aa8', row: 2, col: 0, hp: 380, skill: 'Sembuh Alam — menyembuhkan kawan', grade: 'B' },
+  { name: 'Gunner', cls: 'Gunner', sub: 'Senapan', mono: 'G', color: '#6b7280', row: 2, col: 1, hp: 400, skill: 'Tembakan Penetrasi — pola kolom', grade: 'C' },
+  { name: 'Artilleryman', cls: 'Artilleryman', sub: 'Meriam', mono: 'A', color: '#a0522d', row: 2, col: 2, hp: 410, skill: 'Bom Area — pola percikan', grade: 'A' },
+];
+const ROW_LABELS = ['DEPAN — dekat musuh', 'TENGAH', 'BELAKANG — terlindung'];
+let formasi = {};
+function loadFormasi() {
+  formasi = {};
+  let savedMap = null;
+  try { savedMap = JSON.parse(localStorage.getItem('mmorpg-formation') || 'null'); } catch (e) {}
+  for (const u of ROSTER) {
+    const f = savedMap && savedMap[u.name];
+    formasi[u.name] = (f && f.row >= 0 && f.row <= 2 && f.col >= 0 && f.col <= 2) ? { row: f.row, col: f.col } : { row: u.row, col: u.col };
+  }
+}
+function saveFormasi() {
+  try { localStorage.setItem('mmorpg-formation', JSON.stringify(formasi)); } catch (e) {}
+}
+let fpSel = null;
+function renderFormasi() {
+  loadFormasi();
+  const grid = $('fp-grid'); grid.innerHTML = '';
+  for (let r = 0; r < 3; r++) {
+    const rowEl = document.createElement('div'); rowEl.className = 'frow';
+    const lab = document.createElement('div'); lab.className = 'flab'; lab.textContent = ROW_LABELS[r]; rowEl.appendChild(lab);
+    for (let c = 0; c < 3; c++) {
+      const u = ROSTER.find(x => formasi[x.name].row === r && formasi[x.name].col === c);
+      const cell = document.createElement('div');
+      cell.className = 'fcell' + (u && u.name === 'Arjuna' ? ' main' : '') + (fpSel === (u && u.name) ? ' sel' : '');
+      if (u) {
+        cell.innerHTML = `<div class="med" style="background:radial-gradient(circle at 35% 30%, #ffffff33, transparent), radial-gradient(circle at 35% 30%, ${u.color}, ${u.color})">${u.mono}</div><b>${u.name}</b><span>${u.sub}</span>`;
+        cell.onclick = () => formasiClick(u.name);
+      }
+      rowEl.appendChild(cell);
+    }
+    grid.appendChild(rowEl);
+  }
+}
+function formasiClick(name) {
+  const u = ROSTER.find(x => x.name === name);
+  $('fp-sel-grade').textContent = u.name === 'Arjuna' ? 'KARAKTER UTAMA' : 'GRADE ' + u.grade;
+  $('fp-sel').innerHTML = `<b>${u.name}</b> · ${u.cls} · HP ${u.hp}<br>Skill: <b>${u.skill}</b>` +
+    (fpSel && fpSel !== name ? '' : '<br><span style="color:#6b5a44">Klik unit lain untuk menukar posisinya dengan unit ini.</span>');
+  if (fpSel && fpSel !== name) {
+    const a = formasi[fpSel], b = formasi[name];
+    formasi[fpSel] = { row: b.row, col: b.col }; formasi[name] = { row: a.row, col: a.col };
+    saveFormasi(); fpSel = null; renderFormasi();
+    toast(`Formasi ditukar — berlaku di battle berikutnya`);
+    return;
+  }
+  fpSel = (fpSel === name) ? null : name;
+  renderFormasi();
+}
+function openFormasi() { window.__formasiOpen = true; fpSel = null; renderFormasi(); $('formasi-panel').classList.add('open'); }
+function closeFormasi() { window.__formasiOpen = false; $('formasi-panel').classList.remove('open'); }
+$('btn-formasi').onclick = openFormasi;
+$('fp-close').onclick = closeFormasi;
+$('formasi-panel').addEventListener('click', (e) => { if (e.target.id === 'formasi-panel') closeFormasi(); });
+$('fp-reset').onclick = () => { try { localStorage.removeItem('mmorpg-formation'); } catch (e) {} fpSel = null; renderFormasi(); toast('Formasi dikembalikan ke susunan bawaan'); };
+$('btn-tas').onclick = () => toast('Tas & item hadir di Fase 2 — Ekonomi');
+$('btn-quest').onclick = () => toast('Quest pertama: bicara dengan Chandra di Padang Rumput — Bab 1 segera');
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyF' && !battleOpen) { window.__formasiOpen ? closeFormasi() : openFormasi(); }
+  if (e.code === 'Escape' && window.__formasiOpen) closeFormasi();
+});
+// Titik pemain di minimap mengikuti posisi dunia.
+setInterval(() => {
+  const sc = window.__worldScene;
+  if (!sc || !sc.player || !sc.mapName) return;
+  const def = MAPS[sc.mapName]; if (!def) return;
+  $('mm-dot').style.left = (sc.player.x / def.w * 100) + '%';
+  $('mm-dot').style.top = (sc.player.y / def.h * 100) + '%';
+}, 200);
 
 /* ===================== Battle (iframe sematan) ===================== */
 let battleOpen = false;
 let battleResult = null;   // 'P' | 'E'
 let respawnPending = false;
+let nextBattleTier = 'normal'; // 'normal' | 'miniboss' | 'boss' — diatur dari koin yang ditabrak
+
+let battleReady = false;
+let battleTries = 0;
+let battleTimer = null;
+window.__battleState = () => ({ open: battleOpen, ready: battleReady, tries: battleTries });
+
+function loadBattleFrame() {
+  const frame = $('battle-frame');
+  battleTries++;
+  if (ASSETS.battleHtml) {
+    frame.removeAttribute('srcdoc');
+    // Pasang srcdoc pada frame animasi berikutnya, SETELAH pembungkus tampil
+    // dan iframe memiliki ukuran nyata. Iframe yang dimuat selagi induknya
+    // display:none bisa dibiarkan kosong oleh WebView HP (layar hitam).
+    requestAnimationFrame(() => { if (battleOpen) frame.srcdoc = ASSETS.battleHtml; });
+  } else {
+    frame.src = ASSETS.battleUrl + '?t=' + Date.now();
+  }
+  clearTimeout(battleTimer);
+  battleTimer = setTimeout(() => {
+    if (!battleOpen || battleReady) return;
+    if (battleTries < 2) loadBattleFrame();
+    else { $('battle-loading').classList.remove('show'); $('battle-fallback').classList.add('show'); }
+  }, 7000);
+}
 
 function openBattle() {
   if (battleOpen) return;
   battleOpen = true; battleResult = null;
-  const frame = $('battle-frame');
-  if (ASSETS.battleHtml) frame.srcdoc = ASSETS.battleHtml;
-  else frame.src = ASSETS.battleUrl + '?t=' + Date.now();
+  battleReady = false; battleTries = 0;
+  $('battle-fallback').classList.remove('show');
   $('battle-wrap').classList.add('open');
+  // Mode sehalaman (berkas standalone): battle ditanam di dokumen yang sama,
+  // TANPA iframe — iframe srcdoc terbukti tidak dapat dimuat oleh WebView HP
+  // (layar hitam / gagal muat walau urutan tampil sudah diperbaiki).
+  if (window.__worldAudio) window.__worldAudio.stopBgm();
+  if (typeof window.__bootEmbeddedBattle === 'function') {
+    window.__EMBEDDED_BATTLE__ = true;
+    $('battle-frame').style.display = 'none';
+    try {
+      if (!window.__battleBooted) { window.__battleBooted = true; window.__bootEmbeddedBattle(); }
+      window.__startBattle(7 + Math.floor(Math.random() * 1000), nextBattleTier);
+      battleReady = true;
+      if (window.__battleAudio) window.__battleAudio.start();
+    } catch (err) {
+      $('battle-fallback').querySelector('div').textContent = 'Battle gagal dimulai: ' + ((err && err.message) || err);
+      $('battle-fallback').classList.add('show');
+    }
+    return;
+  }
+  $('battle-loading').classList.add('show');
+  loadBattleFrame();
 }
 function closeBattle() {
+  clearTimeout(battleTimer);
+  if (window.__battleAudio) window.__battleAudio.stop();
+  if (window.__worldAudio) window.__worldAudio.startBgm();
+  battleReady = false;
+  $('battle-loading').classList.remove('show');
+  $('battle-fallback').classList.remove('show');
   $('battle-wrap').classList.remove('open');
   const frame = $('battle-frame');
   frame.removeAttribute('src'); frame.removeAttribute('srcdoc');
+  frame.style.display = '';
   battleOpen = false;
   if (respawnPending) {
     respawnPending = false;
@@ -181,11 +498,29 @@ function closeBattle() {
   }
   if (window.__worldScene) window.__worldScene.onBattleClosed();
 }
+$('battle-retry').onclick = () => {
+  $('battle-fallback').classList.remove('show');
+  $('battle-loading').classList.add('show');
+  battleTries = 0; battleReady = false;
+  loadBattleFrame();
+};
+$('battle-abort').onclick = () => { if (battleOpen) closeBattle(); };
+
 window.addEventListener('message', (e) => {
   const d = e.data || {};
+  if (d.type === 'battle-ready' && battleOpen) {
+    battleReady = true; clearTimeout(battleTimer);
+    $('battle-loading').classList.remove('show');
+  }
   if (d.type === 'battle-result' && battleOpen && !battleResult) {
+    battleReady = true; clearTimeout(battleTimer);
+    $('battle-loading').classList.remove('show');
     battleResult = d.winner;
-    if (d.winner === 'P') { save.exp += 40; toast('Kemenangan! +40 EXP'); }
+    if (d.winner === 'P') {
+      const bonus = d.tier === 'boss' ? 100 : d.tier === 'miniboss' ? 40 : 0;
+      const gain = 8 * (d.foes || 5) + bonus;
+      save.exp += gain; toast('Kemenangan! +' + gain + ' EXP');
+    }
     else { save.exp += 10; respawnPending = true; }
     persist(); hudExp();
   }
@@ -193,6 +528,79 @@ window.addEventListener('message', (e) => {
 });
 
 /* ===================== Dunia Phaser ===================== */
+// ================= Audio dunia (prosedural, WebAudio, tanpa berkas) =================
+// Berbagi kunci bisu dengan audio battle: localStorage 'mmorpg-muted'.
+const WorldAudio = (() => {
+  let ctx = null, master = null, bgmId = null, step = 0;
+  const isMuted = () => { try { return localStorage.getItem('mmorpg-muted') === '1'; } catch (e) { return false; } };
+  function ac() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.4; master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(f0, f1, dur, type, vol, when = 0) {
+    if (isMuted()) return; const c = ac(); if (!c) return;
+    const t = c.currentTime + when;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noiseBurst(dur, vol, freq, when = 0) {
+    if (isMuted()) return; const c = ac(); if (!c) return;
+    const t = c.currentTime + when;
+    const len = Math.max(1, (dur * c.sampleRate) | 0);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.7;
+    const g = c.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(master); src.start(t);
+  }
+  const sfx = {
+    portal() { tone(300, 920, 0.35, 'sine', 0.11); noiseBurst(0.3, 0.05, 1300); },
+    encounter() { tone(98, 58, 0.25, 'square', 0.2); tone(98, 52, 0.32, 'square', 0.18, 0.17); },
+    click() { tone(700, null, 0.05, 'triangle', 0.07); },
+  };
+  // BGM kota/field: bas lembut + petikan pentatonik jarang, pola 16 langkah @280ms.
+  const BASS = [131, 0, 0, 0, 196, 0, 0, 0, 147, 0, 0, 0, 196, 0, 0, 0];
+  const PLUCK = [523, 0, 0, 659, 0, 0, 784, 0, 587, 0, 0, 659, 0, 0, 440, 0];
+  function tick() {
+    if (isMuted()) { step++; return; }
+    const i = step % 16;
+    if (BASS[i]) tone(BASS[i], null, 0.5, 'sine', 0.10);
+    if (PLUCK[i]) tone(PLUCK[i], null, 0.35, 'triangle', 0.045);
+    step++;
+  }
+  function startBgm() { if (bgmId || !ac()) return; bgmId = setInterval(tick, 280); }
+  function stopBgm() { if (bgmId) { clearInterval(bgmId); bgmId = null; } }
+  return { sfx, startBgm, stopBgm, ac };
+})();
+window.__worldAudio = WorldAudio;
+// Audio hanya boleh mulai setelah gestur pertama (kebijakan browser).
+window.addEventListener('pointerdown', () => { WorldAudio.ac(); WorldAudio.startBgm(); });
+window.addEventListener('keydown', () => { WorldAudio.ac(); WorldAudio.startBgm(); });
+// Tombol bisu di HUD.
+{
+  const btn = $('hud-mute');
+  const sync = () => { btn.textContent = (localStorage.getItem('mmorpg-muted') === '1') ? '🔇' : '🔊'; };
+  btn.onclick = () => {
+    const m = localStorage.getItem('mmorpg-muted') === '1';
+    localStorage.setItem('mmorpg-muted', m ? '0' : '1');
+    sync();
+    if (m) { WorldAudio.ac(); WorldAudio.startBgm(); WorldAudio.sfx.click(); }
+  };
+  sync();
+}
+
 const SPEED = 285;
 
 class WorldScene extends Phaser.Scene {
@@ -206,8 +614,28 @@ class WorldScene extends Phaser.Scene {
     this.loadTexturesThenStart();
   }
 
+  // Tekstur field (peta + pohon) TIDAK dimuat di awal — baru didekode saat
+  // pemain pertama kali masuk Padang Rumput, supaya muatan awal lebih ringan.
+  async ensureFieldTextures() {
+    if (this.fieldTexPromise) return this.fieldTexPromise;
+    this.fieldTexPromise = (async () => {
+      for (const [key, src] of [['field', ASSETS.field], ['treeA', ASSETS.treeA], ['treeB', ASSETS.treeB]]) {
+        try {
+          const img = await new Promise((res, rej) => {
+            const i = new Image(); i.onload = () => res(i); i.onerror = (e) => rej(e); i.src = src;
+          });
+          this.textures.addImage(key, img);
+          window.__bootlog.push('tex-lazy ' + key);
+        } catch (e) { window.__bootlog.push('tex-error ' + key); }
+      }
+    })();
+    return this.fieldTexPromise;
+  }
+
   async loadTexturesThenStart() {
-    const jobs = [['town', ASSETS.town], ['field', ASSETS.field], ['hero', ASSETS.atlas], ['heroDir', ASSETS.heroDir]];
+    const jobs = [['town', ASSETS.town], ['hero', ASSETS.atlas], ['heroDir', ASSETS.heroDir],
+      ['houseA', ASSETS.houseA], ['houseB', ASSETS.houseB], ['stall', ASSETS.stall],
+      ['fountain', ASSETS.fountain], ['sign', ASSETS.sign], ['crates', ASSETS.crates], ['pillar', ASSETS.pillar]];
     for (const [key, src] of jobs) {
       try {
         const img = await new Promise((res, rej) => {
@@ -250,9 +678,12 @@ class WorldScene extends Phaser.Scene {
     this.anims.create({ key: 'walk-side', frames: frd([6, 7, 8, 9]), frameRate: 7.5, repeat: -1 });
 
     // Bayangan kontak: menambatkan karakter ke tanah peta (tanpa ini ia melayang).
-    this.playerShadow = this.add.ellipse(0, 0, 64, 18, 0x14200e, 0.34);
+    this.playerShadow = this.add.ellipse(0, 0, 44, 12, 0x14200e, 0.34);
     this.player = this.physics.add.sprite(0, 0, 'hero', 0);
-    this.player.setDisplaySize(150, 150);
+    // Ukuran tampil 100: tinggi karakter ±90 px dunia — jelas di bawah tinggi
+    // pintu rumah (±100-110 px). Pada 150 terbaca ±135 px, pada 120 ±108 px:
+    // dua-duanya masih dinilai Arjuna terlalu besar (2026-11-28/29).
+    this.player.setDisplaySize(100, 100);
     // Samakan paparan cahaya dengan peta yang terang tersiram matahari.
     try { this.player.postFX.addColorMatrix().brightness(1.06); } catch (e) { /* renderer Canvas: abaikan */ }
     this.player.body.setSize(46, 26);
@@ -265,8 +696,51 @@ class WorldScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('W,A,S,D');
     this.colliders = this.physics.add.staticGroup();
     this.remotes = new Map();
-    this.grassDist = 0;
-    this.graceDist = 0;
+    // Tekstur koin monster digambar prosedural (lingkaran berwarna + cincin emas).
+    this.coinKinds = { goblin: [0x2f9e44, 'G'], orc: [0xa0522d, 'O'], skeleton: [0x8d99ae, 'S'], wolf: [0x5d6d7e, 'W'], elite: [0x8e2f26, '★'] };
+    for (const [kind, [col]] of Object.entries(this.coinKinds)) {
+      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0xd9a441, 1); g.fillCircle(36, 36, 34);
+      g.fillStyle(col, 1); g.fillCircle(36, 36, 27);
+      g.fillStyle(0xffffff, 0.20); g.fillCircle(27, 26, 11);
+      g.lineStyle(3, 0x8a6420, 1); g.strokeCircle(36, 36, 33);
+      g.generateTexture('coin-' + kind, 72, 72);
+      g.destroy();
+    }
+    // Tekstur pagar kayu prosedural: dua palang + tiga tiang per ruas 120px.
+    {
+      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0x8a6b42, 1); g.fillRect(0, 9, 120, 5); g.fillRect(0, 20, 120, 5);
+      g.fillStyle(0x6e5230, 1); g.fillRect(0, 12, 120, 2); g.fillRect(0, 23, 120, 2);
+      g.fillStyle(0x77572f, 1);
+      for (const px of [4, 56, 108]) g.fillRect(px, 1, 8, 29);
+      g.fillStyle(0x93764c, 1);
+      for (const px of [4, 56, 108]) g.fillRect(px, 1, 3, 29);
+      { const gg = this.add.graphics();
+        gg.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.55, 0.55, 0.0, 0.0);
+        gg.fillEllipse(50, 10, 100, 20);
+        gg.generateTexture('propShadow', 100, 20); gg.destroy(); }
+      g.generateTexture('fenceH', 120, 30);
+      g.clear();
+      g.fillStyle(0x8a6b42, 1); g.fillRect(9, 0, 5, 120); g.fillRect(20, 0, 5, 120);
+      g.fillStyle(0x6e5230, 1); g.fillRect(12, 0, 2, 120); g.fillRect(23, 0, 2, 120);
+      g.fillStyle(0x77572f, 1);
+      for (const py of [4, 56, 108]) g.fillRect(1, py, 29, 8);
+      g.fillStyle(0x93764c, 1);
+      for (const py of [4, 56, 108]) g.fillRect(1, py, 29, 3);
+      g.generateTexture('fenceV', 30, 120);
+      g.clear();
+      g.fillStyle(0x77572f, 1); g.fillRect(0, 0, 10, 44);
+      g.fillStyle(0x93764c, 1); g.fillRect(0, 0, 4, 44);
+      g.fillStyle(0x5d4423, 1); g.fillRect(0, 0, 10, 4);
+      g.generateTexture('fencePost', 10, 44);
+      g.destroy();
+    }
+    this.mapFences = [];
+    this.monsters = [];
+    this.monsterColliders = [];
+    this.safeWalk = 220;
+    this.lastMonsterKind = null;
     this.portalArmed = true;
     this.lastX = 0; this.lastY = 0;
     this.netTimer = 0;
@@ -284,28 +758,79 @@ class WorldScene extends Phaser.Scene {
       exp: () => save.exp,
       teleport: (fx, fy) => { this.player.setPosition(fx * this.mapW, fy * this.mapH); },
       gotoMap: (name) => this.loadMap(name, MAPS[name].spawn),
-      forceEncounter: () => this.triggerEncounter(),
+      forceEncounter: () => { nextBattleTier = 'normal'; this.triggerEncounter(); },
       facing: () => ({ face: this.player.getData('face'), tex: this.player.texture.key, anim: this.player.anims.currentAnim ? this.player.anims.currentAnim.key : null, flip: this.player.flipX }),
+      trees: () => (this.mapTrees ? this.mapTrees.length : 0),
+      props: () => (this.mapProps ? this.mapProps.length : 0),
+      monsters: () => (this.monsters ? this.monsters.length : 0),
+      fences: () => (this.mapFences ? this.mapFences.length : 0),
+      monsterPos: (i) => (this.monsters && this.monsters[i] ? { x: Math.round(this.monsters[i].c.x), y: Math.round(this.monsters[i].c.y) } : null),
+      treeDepth: (i) => (this.mapTrees && this.mapTrees[i] ? this.mapTrees[i].depth : null),
+      playerDepth: () => this.player.depth,
       inBattle: () => battleOpen,
     };
   }
 
-  loadMap(name, spawnFrac) {
+  async loadMap(name, spawnFrac) {
+    if (name === 'field') await this.ensureFieldTextures();
     const def = MAPS[name];
     this.mapName = name; this.mapDef = def;
     this.mapW = def.w; this.mapH = def.h;
     if (this.bg) this.bg.destroy();
     this.bg = this.add.image(0, 0, def.img).setOrigin(0, 0).setDepth(-1000);
+    this.bg.setDisplaySize(def.w, def.h); // samakan ukuran tampil dengan ukuran peta, apa pun resolusi tekstur
     this.colliders.clear(true, true);
     for (const [fx, fy, fw, fh] of def.colliders) {
       const r = this.add.rectangle((fx + fw / 2) * def.w, (fy + fh / 2) * def.h, fw * def.w, fh * def.h);
       this.physics.add.existing(r, true);
       this.colliders.add(r);
     }
+    // Objek pohon: gambar terpisah dari latar dengan depth = pangkal batang,
+    // sehingga pemain yang berjalan ke atas pohon tersembunyi di balik kanopi
+    // dan yang di bawahnya tampil di depan (penyusunan kedalaman 2.5D).
+    if (this.mapTrees) { for (const t of this.mapTrees) t.destroy(); }
+    this.mapTrees = [];
+    if (def.trees) {
+      for (const [fx, fy, variant, scale, flip] of def.trees) {
+        const t = this.add.image(fx * def.w, fy * def.h, variant === 0 ? 'treeA' : 'treeB');
+        t.setOrigin(0.5, 1);
+        const hWorld = (variant === 0 ? 205 : 255) * scale;
+        t.setDisplaySize(hWorld * t.width / t.height, hWorld);
+        t.setFlipX(!!flip);
+        t.setDepth(fy * def.h);
+        this.mapTrees.push(t);
+        const r = this.add.rectangle(fx * def.w, fy * def.h - 7, 30, 14);
+        this.physics.add.existing(r, true);
+        this.colliders.add(r);
+      }
+    }
+    // Props: objek terpisah dari lantai dengan depth = pangkal (2.5D) dan
+    // collider tepat di kakinya — pemain berjalan di lantai, bukan di atasnya.
+    if (this.mapProps) { for (const p of this.mapProps) { p.img.destroy(); if (p.sh) p.sh.destroy(); } }
+    this.mapProps = [];
+    if (def.props) {
+      for (const [key, fx, fy, dispH, cw, ch, flip] of def.props) {
+        const x = fx * def.w, y = fy * def.h;
+        const sh = this.add.image(x, y - 2, 'propShadow');
+        sh.setDisplaySize(cw * 1.25, 20); sh.setDepth(y - 1); sh.setAlpha(0.30);
+        const img = this.add.image(x, y, key);
+        img.setOrigin(0.5, 1);
+        img.setDisplaySize(dispH * img.width / img.height, dispH);
+        img.setFlipX(!!flip);
+        img.setDepth(y);
+        this.mapProps.push({ img, sh });
+        const r = this.add.rectangle(x, y - ch / 2 + 4, cw, ch);
+        this.physics.add.existing(r, true);
+        this.colliders.add(r);
+      }
+    }
     if (this.playerCollider) this.playerCollider.destroy();
     this.playerCollider = this.physics.add.collider(this.player, this.colliders);
-    this.physics.world.setBounds(24, 56, def.w - 48, def.h - 80);
+    this.physics.world.setBounds(24, 40, def.w - 48, def.h - 130);
     this.cameras.main.setBounds(0, 0, def.w, def.h);
+    // Zoom 1,5x: area terlihat ±707x440 px dunia — dunia terasa dekat di layar
+    // kecil walau karakter kini lebih kecil terhadap dunia (permintaan Arjuna).
+    this.cameras.main.setZoom(1.5);
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     this.player.setPosition(spawnFrac[0] * def.w, spawnFrac[1] * def.h);
     this.player.setVelocity(0, 0);
@@ -314,10 +839,98 @@ class WorldScene extends Phaser.Scene {
     const p = def.portal.rect;
     this.portalRect = new Phaser.Geom.Rectangle(p[0] * def.w, p[1] * def.h, p[2] * def.w, p[3] * def.h);
     this.portalArmed = false; // harus keluar zona dulu sebelum portal aktif
-    this.grassDist = 0; this.graceDist = 0;
+    this.safeWalk = 220;
     this.lastX = this.player.x; this.lastY = this.player.y;
-    hudMap(def.label);
+    // Pagar batas area: gambar ruas demi ruas tepat di garis collider-nya.
+    if (this.mapFences) { for (const f of this.mapFences) f.destroy(); }
+    this.mapFences = [];
+    if (def.fences) {
+      // Tiang penyambung di setiap tangga antar-ruas horizontal: pagar yang
+      // mengikuti garis hutan bertangga tetap terlihat menyambung.
+      const hSegs = def.fences.filter((sg) => sg[3] !== 'v').slice(0, 6).sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i + 1 < hSegs.length; i++) {
+        const yA = hSegs[i][2] * def.h, yB = hSegs[i + 1][2] * def.h;
+        if (Math.abs(yA - yB) < 2) continue;
+        const post = this.add.image(hSegs[i][1] * def.w, Math.min(yA, yB) - 4, 'fencePost').setOrigin(0.5, 0);
+        post.setDisplaySize(12, Math.abs(yA - yB) + 38);
+        post.setDepth(Math.max(yA, yB) + 3);
+        this.mapFences.push(post);
+      }
+      for (const seg of def.fences) {
+        if (seg[3] === 'v') {
+          const x = seg[0] * def.w, y1 = seg[1] * def.h, y2 = seg[2] * def.h;
+          for (let y = y1; y < y2; y += 120) {
+            const tile = this.add.image(x, y, 'fenceV').setOrigin(0.5, 0);
+            tile.setDisplaySize(30, Math.min(120, y2 - y));
+            tile.setDepth(y + Math.min(120, y2 - y) + 2);
+            this.mapFences.push(tile);
+          }
+        } else {
+          const x1 = seg[0] * def.w, x2 = seg[1] * def.w, y = seg[2] * def.h;
+          for (let x = x1; x < x2; x += 120) {
+            const tile = this.add.image(x, y, 'fenceH').setOrigin(0, 1);
+            tile.setDisplaySize(Math.min(120, x2 - x), 30);
+            tile.setDepth(y + 2);
+            this.mapFences.push(tile);
+          }
+        }
+      }
+    }
+    // Monster koin hanya hidup di field; bersihkan setiap ganti peta.
+    if (this.monsters) { for (const m of this.monsters) m.c.destroy(); }
+    this.monsters = [];
+    this.monsterColliders = [];
+    if (name === 'field') {
+      for (const [fx, fy, fw, fh] of def.colliders) {
+        this.monsterColliders.push(new Phaser.Geom.Rectangle(fx * def.w - 16, fy * def.h - 16, fw * def.w + 32, fh * def.h + 32));
+      }
+      if (def.trees) for (const [fx, fy] of def.trees) {
+        this.monsterColliders.push(new Phaser.Geom.Rectangle(fx * def.w - 31, fy * def.h - 30, 62, 46));
+      }
+      for (const kind of ['goblin', 'goblin', 'goblin', 'orc', 'orc', 'skeleton', 'skeleton', 'wolf', 'elite']) this.spawnMonster(kind);
+    }
+    hudMap(def.label); setMinimap(def);
     this.syncRemoteVisibility();
+  }
+
+  // Satu monster koin muncul di titik acak dalam petak rumput, cukup jauh dari
+  // titik muncul pemain. Ia berkeliaran beberapa langkah secara acak dan
+  // memicu battle bila bersentuhan dengan pemain.
+  spawnMonster(kind) {
+    const def = this.mapDef;
+    const rects = def.grass;
+    let x = 0, y = 0;
+    for (let tries = 0; tries < 12; tries++) {
+      const [fx, fy, fw, fh] = rects[(Math.random() * rects.length) | 0];
+      x = (fx + Math.random() * fw) * def.w;
+      y = (fy + Math.random() * fh) * def.h;
+      if (Math.hypot(x - this.player.x, y - this.player.y) > 260 && !this.monsterBlocked(x, y)) break;
+    }
+    const big = kind === 'elite';
+    const c = this.add.container(x, y);
+    const shadow = this.add.ellipse(0, 7, big ? 54 : 42, 12, 0x14200e, 0.30);
+    const coin = this.add.image(0, -18, 'coin-' + kind).setDisplaySize(big ? 74 : 56, big ? 74 : 56);
+    const letter = this.add.text(0, -18, this.coinKinds[kind][1], {
+      fontFamily: 'Arial Black, Arial, sans-serif', fontSize: big ? '30px' : '25px', color: '#ffffff',
+    }).setOrigin(0.5, 0.55);
+    letter.setShadow(0, 2, 'rgba(0,0,0,.55)', 2);
+    c.add([shadow, coin, letter]);
+    c.setDepth(y + 10);
+    this.tweens.add({ targets: [coin, letter], y: '-=5', duration: 650 + Math.random() * 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.monsters.push({ c, kind, mode: 'idle', until: 0, ang: 0, speed: 0, spd: big ? [34, 50] : [50, 85] });
+  }
+
+  monsterBlocked(x, y) {
+    if (x < 44 || y < 78 || x > this.mapW - 44 || y > this.mapH - 40) return true;
+    return this.monsterColliders.some((r) => r.contains(x, y));
+  }
+
+  hitMonster(m) {
+    this.monsters = this.monsters.filter((o) => o !== m);
+    m.c.destroy();
+    this.lastMonsterKind = m.kind;
+    nextBattleTier = m.kind === 'elite' ? 'miniboss' : 'normal';
+    this.triggerEncounter();
   }
 
   inGrass(x, y) { return this.grassRects && this.grassRects.some((r) => r.contains(x, y)); }
@@ -325,11 +938,20 @@ class WorldScene extends Phaser.Scene {
   triggerEncounter() {
     if (battleOpen || this.mapName !== 'field') return;
     this.player.setVelocity(0, 0);
+    if (window.__worldAudio) window.__worldAudio.sfx.encounter();
     this.cameras.main.flash(160, 255, 255, 255);
     this.time.delayedCall(220, () => openBattle());
   }
 
-  onBattleClosed() { this.graceDist = 0; }
+  onBattleClosed() {
+    // Jarak aman berjalan sebelum monster bisa menyentuh lagi, dan monster
+    // yang baru dikalahkan muncul kembali di titik rumput lain.
+    this.safeWalk = 220;
+    if (this.mapName === 'field' && this.lastMonsterKind) {
+      this.spawnMonster(this.lastMonsterKind);
+      this.lastMonsterKind = null;
+    }
+  }
 
   // Terapkan tampang sesuai arah hadap sprite: front = atlas hero (menghadap kamera),
   // back/side = atlas arah. Samping menghadap kanan; kiri cukup dibalik (flipX).
@@ -350,6 +972,7 @@ class WorldScene extends Phaser.Scene {
     if (!this.ready) return;
     const p = this.player;
     if (battleOpen) { p.setVelocity(0, 0); return; }
+    if (window.__formasiOpen) { p.setVelocity(0, 0); this.poseFor(p, false); return; }
 
     // --- Input gerak ---
     let vx = 0, vy = 0;
@@ -374,11 +997,14 @@ class WorldScene extends Phaser.Scene {
       p.setVelocity(0, 0);
       this.poseFor(p, false);
     }
-    p.setDepth(p.y);
+    // Kedalaman dihitung dari GARIS KAKI (pusat sprite + 46 px), bukan pusat
+    // badan — kalau dari pusat, pohon menutupi badan pemain yang kakinya sudah
+    // di depan pangkal (glitch yang terlihat di HP Arjuna 2026-11-29).
+    p.setDepth(p.y + 46);
     // Bayangan mengikuti tepat di bawah telapak (kaki frame di y=431 dari pusat 224,
-    // skala tampil 150/448 → +69 px), bergeser sedikit mengikuti arah cahaya peta.
-    this.playerShadow.setPosition(p.x + 3, p.y + 69);
-    this.playerShadow.setDepth(p.y - 1);
+    // skala tampil 100/448 → +46 px), bergeser sedikit mengikuti arah cahaya peta.
+    this.playerShadow.setPosition(p.x + 2, p.y + 46);
+    this.playerShadow.setDepth(p.y + 45);
 
     // --- Portal ---
     const inPortal = this.portalRect.contains(p.x, p.y);
@@ -386,24 +1012,38 @@ class WorldScene extends Phaser.Scene {
     else if (this.portalArmed) {
       this.portalArmed = false;
       const dest = this.mapDef.portal;
+      if (window.__worldAudio) window.__worldAudio.sfx.portal();
       this.cameras.main.fadeOut(220, 0, 0, 0);
-      this.time.delayedCall(240, () => {
-        this.loadMap(dest.to, dest.spawn);
+      this.time.delayedCall(240, async () => {
+        await this.loadMap(dest.to, dest.spawn);
         this.cameras.main.fadeIn(220, 0, 0, 0);
       });
       return;
     }
 
-    // --- Encounter di rumput tinggi ---
+    // --- Monster koin: berjalan aman dulu, lalu monster berkeliaran acak ---
     const moved = Math.hypot(p.x - this.lastX, p.y - this.lastY);
     this.lastX = p.x; this.lastY = p.y;
-    if (this.mapName === 'field' && moved > 0) {
-      if (this.graceDist < 260) { this.graceDist += moved; }
-      else if (this.inGrass(p.x, p.y)) {
-        this.grassDist += moved;
-        if (this.grassDist > 80) {
-          this.grassDist = 0;
-          if (Math.random() < 0.28) { this.triggerEncounter(); return; }
+    if (this.mapName === 'field' && moved > 0 && this.safeWalk > 0) this.safeWalk -= moved;
+    if (this.mapName === 'field' && this.monsters && this.monsters.length) {
+      const dt = Math.min(delta, 50) / 1000;
+      for (const m of this.monsters) {
+        if (time > m.until) {
+          if (m.mode === 'walk') { m.mode = 'idle'; m.until = time + 900 + Math.random() * 1600; }
+          else {
+            m.mode = 'walk'; m.ang = Math.random() * Math.PI * 2;
+            m.speed = m.spd[0] + Math.random() * (m.spd[1] - m.spd[0]); m.until = time + 700 + Math.random() * 1100;
+          }
+        }
+        if (m.mode === 'walk') {
+          const dx = Math.cos(m.ang) * m.speed * dt, dy = Math.sin(m.ang) * m.speed * dt;
+          if (!this.monsterBlocked(m.c.x + dx, m.c.y)) m.c.x += dx;
+          if (!this.monsterBlocked(m.c.x, m.c.y + dy)) m.c.y += dy;
+        }
+        m.c.setDepth(m.c.y + 10);
+        if (this.safeWalk <= 0 && Math.hypot(p.x - m.c.x, p.y - m.c.y) < 38) {
+          this.hitMonster(m);
+          return;
         }
       }
     }
@@ -434,10 +1074,10 @@ class WorldScene extends Phaser.Scene {
           spr.x += rdx * 0.18;
           spr.y += rdy * 0.18;
           scene.poseFor(spr, rMoving);
-          spr.setDepth(spr.y);
-          if (rsh) { rsh.setPosition(spr.x + 3, spr.y + 69); rsh.setDepth(spr.y - 1); }
+          spr.setDepth(spr.y + 46);
+          if (rsh) { rsh.setPosition(spr.x + 2, spr.y + 46); rsh.setDepth(spr.y + 45); }
           const label = spr.getData('label');
-          if (label) { label.setPosition(spr.x, spr.y - 92); label.setDepth(spr.y + 1); }
+          if (label) { label.setPosition(spr.x, spr.y - 64); label.setDepth(spr.y + 47); }
         }
       });
     }
@@ -455,12 +1095,12 @@ async function connectNet(scene) {
     hudNet('Online — server lokal terhubung', 'online');
     room.state.players.onAdd((rp, id) => {
       if (id === room.sessionId) return;
-      const rsh = scene.add.ellipse(rp.x + 3, rp.y + 69, 64, 18, 0x14200e, 0.34);
+      const rsh = scene.add.ellipse(rp.x + 2, rp.y + 46, 44, 12, 0x14200e, 0.34);
       const spr = scene.add.sprite(rp.x, rp.y, 'hero', 0);
-      spr.setDisplaySize(150, 150); spr.setTint(0xa9c9ff); spr.play('idle');
-      const label = scene.add.text(rp.x, rp.y - 92, rp.name, {
+      spr.setDisplaySize(100, 100); spr.setTint(0xa9c9ff); spr.play('idle');
+      const label = scene.add.text(rp.x, rp.y - 64, rp.name, {
         fontSize: '15px', color: '#dbeafe', fontFamily: 'Segoe UI, sans-serif',
-      }).setOrigin(0.5, 1).setDepth(rp.y + 1);
+      }).setOrigin(0.5, 1).setDepth(rp.y + 47);
       spr.setData('label', label);
       spr.setData('shadow', rsh);
       spr.setData('face', 'front');
@@ -495,5 +1135,6 @@ let rafFired = false;
 requestAnimationFrame(() => { rafFired = true; bootGame(false); });
 setTimeout(() => { if (!rafFired) { window.__bootlog.push('raf-mati-loop-timeout'); bootGame(true); } }, 1200);
 </script>
+<!--__BATTLE_SCRIPT__-->
 </body>
 </html>

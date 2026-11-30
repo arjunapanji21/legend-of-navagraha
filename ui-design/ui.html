@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legend of Navagraha — Desain UI</title>
+<style>
+:root{
+  --paper:#f6efdd; --paper2:#eee1c2; --ink:#2e2119; --ink2:#6b563e;
+  --bronze:#b98a44; --bronze-d:#7c5c2a; --gold:#e3b959; --gold2:#f6dd9a;
+  --red:#b03a2e; --red-d:#7e271e; --teal:#2e7f86; --navy:#121b31;
+  --hp:#5cb85f; --mp:#4a7fc9; --ap:#e8b93e;
+  --rar-umum:#9a938a; --rar-langka:#4a90d9; --rar-epik:#9b59d0; --rar-relik:#e8a91c;
+  --serif:'Noto Serif',Georgia,'Times New Roman',serif;
+  --sans:'Noto Sans','Segoe UI',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#0b0e16;font-family:var(--sans);color:var(--ink)}
+#stage{position:relative;width:1060px;height:660px;margin:0 auto;overflow:hidden;background:#000}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+.screen .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,20,.18),rgba(10,12,20,0) 30%,rgba(10,12,20,0) 70%,rgba(10,12,20,.25))}
+/* ---------- komponen umum ---------- */
+.panel{background:linear-gradient(180deg,var(--paper),var(--paper2));border:2px solid var(--bronze-d);border-radius:10px;
+  box-shadow:0 6px 18px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,252,240,.75), inset 0 0 0 4px rgba(124,92,42,.25)}
+.p-head{background:linear-gradient(180deg,#503a20,#3a2812);color:var(--gold2);font-family:var(--serif);font-weight:700;
+  letter-spacing:.14em;font-size:13px;padding:7px 12px;border-radius:8px 8px 0 0;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(180deg,#e8c877,#c49b48);border:2px solid var(--bronze-d);
+  color:#3a2812;font-weight:700;font-size:14px;padding:8px 18px;border-radius:9px;box-shadow:0 3px 0 var(--bronze-d),0 5px 10px rgba(0,0,0,.3);cursor:pointer}
+.btn.red{background:linear-gradient(180deg,#cf5240,#a03224);border-color:#6e2016;color:#fff;box-shadow:0 3px 0 #6e2016,0 5px 10px rgba(0,0,0,.3)}
+.btn.dark{background:linear-gradient(180deg,#3d4b6e,#26334f);border-color:#141d33;color:#dfe8ff;box-shadow:0 3px 0 #141d33}
+.btn.small{padding:5px 12px;font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(18,24,40,.82);color:#eef2ff;border:1.5px solid rgba(246,221,154,.55);
+  border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600;backdrop-filter:blur(3px)}
+.bar{height:11px;border-radius:6px;background:rgba(20,14,8,.55);box-shadow:inset 0 1px 3px rgba(0,0,0,.6),0 0 0 1.5px rgba(60,40,16,.85);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:6px;background:linear-gradient(180deg,#8fe08f,var(--hp) 55%,#3f9448)}
+.bar.mp>i{background:linear-gradient(180deg,#8fb8ef,var(--mp) 55%,#2f5ea3)}
+.bar.ap>i{background:linear-gradient(180deg,#ffe9a3,var(--ap) 55%,#c1912a)}
+.bar.xp{height:6px}.bar.xp>i{background:linear-gradient(180deg,#ffe9a3,#d9a83e)}
+.med{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;
+  border:2.5px solid var(--gold2);box-shadow:0 2px 7px rgba(0,0,0,.45), inset 0 -6px 10px rgba(0,0,0,.28), inset 0 4px 7px rgba(255,255,255,.35);text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.ibtn{width:44px;height:44px;border-radius:12px;background:linear-gradient(180deg,rgba(246,239,221,.96),rgba(233,219,182,.96));
+  border:2px solid var(--bronze-d);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.4);cursor:pointer;position:relative}
+.ibtn svg{width:24px;height:24px;stroke:#5a3d1c;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ibtn .dot{position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:var(--red);border:2px solid #fff}
+.gold-txt{color:#8a5f14;font-weight:800}
+.tag{white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:.08em;padding:2.5px 8px;border-radius:5px;text-transform:uppercase}
+/* ---------- nav desain ---------- */
+#switch{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:99;display:flex;gap:6px;background:rgba(10,13,22,.88);
+  padding:7px;border-radius:12px;border:1px solid rgba(246,221,154,.35);opacity:.25;transition:opacity .2s}
+#switch:hover{opacity:1}
+#switch button{background:#232c44;color:#cfd9f2;border:1px solid #3a4767;border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer;font-family:var(--sans)}
+#switch button.on{background:var(--gold);color:#3a2812;font-weight:800;border-color:var(--gold)}
+</style></head>
+<body>
+<div id="stage">
+<!-- ============ 1 · LAYAR JUDUL ============ -->
+<section class="screen" id="s-title">
+  <img class="bg" src="assets/town.webp" alt="">
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,14,28,.88) 0%,rgba(10,14,28,.62) 46%,rgba(10,14,28,.05) 78%)"></div>
+  <div style="position:absolute;left:56px;top:64px;width:520px;color:#eef2ff">
+    <div style="font-family:var(--serif);letter-spacing:.42em;font-size:15px;color:#a9c3ee">L E G E N D &nbsp; O F</div>
+    <div style="font-family:var(--serif);font-weight:700;font-size:64px;line-height:1.04;color:var(--gold);text-shadow:0 3px 0 #7c5c2a,0 8px 26px rgba(0,0,0,.65);margin-top:6px">NAVAGRAHA</div>
+    <div style="width:230px;height:3px;background:linear-gradient(90deg,var(--gold),transparent);margin:14px 0"></div>
+    <p style="font-family:var(--serif);font-style:italic;font-size:16.5px;color:#d7e1f5;line-height:1.5">Sembilan bintang telah jatuh.<br>Takdirmu tidak tertulis di bintang.</p>
+    <div class="panel" style="margin-top:26px;width:400px">
+      <div class="p-head"><span>Pilih Server</span><span style="letter-spacing:0;text-transform:none;font-family:var(--sans);font-weight:600;font-size:11px;color:#b7c6e8">v0.13 · Fase 1</span></div>
+      <div style="padding:12px 14px;display:flex;flex-direction:column;gap:9px">
+        <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.5);border:1.5px solid var(--bronze);border-radius:8px;padding:8px 12px;color:var(--ink)">
+          <span style="width:10px;height:10px;border-radius:50%;background:#58b368;box-shadow:0 0 7px #58b368"></span>
+          <b style="font-size:14.5px">Navagraha-1</b><span style="font-size:12px;color:var(--ink2)">Kota Awal</span>
+          <span class="tag" style="margin-left:auto;background:#f3d9a4;color:#8a5f14">Ramai</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;border:1.5px solid rgba(124,92,42,.4);border-radius:8px;padding:8px 12px;opacity:.85;color:var(--ink)">
+          <span style="width:10px;height:10px;border-radius:50%;background:#58b368"></span>
+          <b style="font-size:14.5px">Navagraha-2</b><span style="font-size:12px;color:var(--ink2)">Segera hadir</span>
+          <span class="tag" style="margin-left:auto;background:#e4ddcd;color:#6b563e">Sepi</span>
+        </div>
+        <div style="display:flex;gap:9px;margin-top:3px">
+          <button class="btn red" style="flex:1;justify-content:center;font-size:15.5px;padding:11px">Masuk Dunia</button>
+          <button class="btn" style="justify-content:center">Akun Baru</button>
+        </div>
+        <div style="text-align:center;font-size:12px;color:var(--ink2)">Masuk sebagai <b style="color:var(--ink)">Arjuna</b> · Karakter: Sang Orang Luar, Lv. 12</div>
+      </div>
+    </div>
+  </div>
+  <img src="assets/hero-half.webp" style="position:absolute;right:34px;bottom:20px;height:576px;border:3px solid var(--bronze-d);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.55)" alt="">
+  <div style="position:absolute;left:56px;bottom:20px;font-size:11.5px;color:rgba(230,238,255,.75)">© 2026 Legend of Navagraha — MMORPG Turn-Based · Semua item dapat diperjualbelikan antar pemain</div>
+</section>
+
+<!-- ============ 2 · HUD DUNIA ============ -->
+<section class="screen" id="s-hud">
+  <img class="bg" src="assets/town.webp" alt=""><div class="shade"></div>
+  <!-- pelat pemain -->
+  <div style="position:absolute;left:16px;top:14px;display:flex;gap:10px;align-items:flex-start">
+    <div style="width:64px;height:64px;border-radius:50%;border:3px solid var(--gold);overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.5)">
+      <img src="assets/avatar.png" style="width:100%;height:100%;object-fit:cover"></div>
+    <div class="panel" style="width:258px;padding:8px 12px 9px;border-radius:12px">
+      <div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:15.5px">Arjuna</b>
+        <span style="font-size:11.5px;color:var(--ink2)">Sang Orang Luar</span>
+        <span class="tag" style="margin-left:auto;background:var(--navy);color:var(--gold2)">Lv. 12</span></div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:5px"><span style="font-size:10.5px;font-weight:800;width:22px">HP</span>
+        <div class="bar" style="flex:1"><i style="width:82%"></i></div><span style="font-size:11px;font-weight:700">508/620</span></div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:4px"><span style="font-size:10.5px;font-weight:800;width:22px">MP</span>
+        <div class="bar mp" style="flex:1"><i style="width:64%"></i></div><span style="font-size:11px;font-weight:700">96/150</span></div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:5px"><span style="font-size:10.5px;font-weight:800;width:22px;color:#8a5f14">EXP</span>
+        <div class="bar xp" style="flex:1"><i style="width:37%"></i></div><span style="font-size:10.5px;color:var(--ink2)">370/1000</span></div>
+    </div>
+  </div>
+  <!-- kanan atas: minimap + ikon -->
+  <div style="position:absolute;right:16px;top:14px;display:flex;flex-direction:column;align-items:flex-end;gap:9px">
+    <div style="width:118px;height:118px;border-radius:50%;border:3px solid var(--bronze-d);overflow:hidden;position:relative;box-shadow:0 5px 14px rgba(0,0,0,.5)">
+      <img src="assets/field.webp" style="width:100%;height:100%;object-fit:cover">
+      <span style="position:absolute;left:50%;top:46%;width:9px;height:9px;margin:-4px;border-radius:50%;background:var(--gold);border:2px solid #fff;box-shadow:0 0 6px #000"></span>
+      <span style="position:absolute;left:0;right:0;bottom:0;background:rgba(18,24,40,.78);color:#f6dd9a;font-size:9.5px;font-weight:700;text-align:center;padding:2.5px 0;letter-spacing:.02em">KOTA AWAL</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div class="ibtn"><svg viewBox="0 0 24 24"><path d="M5 19c4.5-1 11.5-7.5 13.5-13.5L20 4l-.6 3.4C18 12.6 12 18.4 7.6 20.2L5 19Z"/><path d="M5.2 12.8l6.2 6.2"/><path d="M5 19l-2.2 2.2"/></svg></div>
+      <div class="ibtn"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="dot"></span></div>
+      <div class="ibtn"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.4 2.8-5 5.5-5s4.9 1.6 5.5 5"/><circle cx="17.2" cy="9" r="2.4"/><path d="M15.5 14.6c2.3.2 4.1 1.7 4.7 4.4"/></svg></div>
+      <div class="ibtn"><svg viewBox="0 0 24 24"><path d="M6 3h13v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9.5 8h6M9.5 12h6"/></svg><span class="dot"></span></div>
+      <div class="ibtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></div>
+    </div>
+  </div>
+  <!-- pelacak quest -->
+  <div class="panel" style="position:absolute;right:16px;top:196px;width:252px;padding:0;overflow:hidden">
+    <div class="p-head" style="font-size:11.5px"><span>Quest Aktif</span><span>2</span></div>
+    <div style="padding:9px 12px;font-size:12.5px;line-height:1.45">
+      <b style="color:#8a5f14">[Utama] Cahaya yang Jatuh</b><br>
+      <span style="color:var(--ink2)">Temui Chandra di Kuil Bulan</span>
+      <div style="margin-top:7px;border-top:1px dashed rgba(124,92,42,.4);padding-top:7px">
+      <b>[Harian] Rumput Liar</b><br><span style="color:var(--ink2)">Kalahkan monster Padang Rumput · 3/5</span></div>
+    </div>
+  </div>
+  <!-- obrolan -->
+  <div style="position:absolute;left:16px;bottom:14px;width:330px;background:rgba(13,17,29,.78);border:1.5px solid rgba(246,221,154,.35);border-radius:12px;padding:9px 12px;color:#dfe7fa;font-size:12.3px;line-height:1.55;backdrop-filter:blur(3px)">
+    <div><b style="color:#8fd0ff">[Dunia] Sinta:</b> ada yang jual Pedang Bintang?</div>
+    <div><b style="color:#ffd98f">[Party] Bima:</b> boss field muncul 10 menit lagi</div>
+    <div><b style="color:#b7f0c0">[Sistem]</b> Lapak “Bara &amp; Baja” dibuka di dekat gerbang</div>
+    <div style="margin-top:6px;border-top:1px solid rgba(255,255,255,.14);padding-top:6px;color:#8fa0c4">Ketik pesan… ⏎</div>
+  </div>
+  <!-- petunjuk interaksi + lokasi -->
+  <div style="position:absolute;left:50%;bottom:118px;transform:translateX(-50%)"><span class="chip"><b style="background:var(--gold);color:#3a2812;border-radius:5px;padding:0 6px">F</b> Bicara — Penjaga Kuil</span></div>
+  <div style="position:absolute;right:16px;bottom:14px;display:flex;gap:8px;align-items:flex-end">
+    <span class="chip">◉ Padang Rumput — lewat gerbang timur</span>
+    <div class="ibtn" style="width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#cf5240,#a03224);border-color:#6e2016">
+      <svg viewBox="0 0 24 24" style="stroke:#fff"><path d="M5 19c4.5-1 11.5-7.5 13.5-13.5L20 4l-.6 3.4C18 12.6 12 18.4 7.6 20.2L5 19Z"/><path d="M5.2 12.8l6.2 6.2"/></svg></div>
+  </div>
+</section>
+<!-- ============ 3 · BATTLE ============ -->
+<section class="screen" id="s-battle">
+  <img class="bg" src="assets/battle-clean.webp" alt="">
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,10,18,.30),transparent 26%,transparent 62%,rgba(8,10,18,.42))"></div>
+  <!-- info target -->
+  <div class="panel" style="position:absolute;left:16px;top:14px;width:228px;padding:9px 12px">
+    <div style="display:flex;gap:8px;align-items:center"><b style="font-size:14.5px">Dire Wolf</b>
+      <span class="tag" style="background:#f3d9d9;color:#8f2b20">Musuh · Lv. 10</span></div>
+    <div style="display:flex;align-items:center;gap:7px;margin-top:6px"><span style="font-size:10.5px;font-weight:800;width:22px">HP</span>
+      <div class="bar" style="flex:1"><i style="width:81%;background:linear-gradient(180deg,#f0a196,#cf5240 55%,#9c3122)"></i></div>
+      <span style="font-size:11px;font-weight:700">210/260</span></div>
+    <div style="font-size:11.5px;color:var(--ink2);margin-top:5px">Serigala padang — menyerang dalam kawanan.</div>
+  </div>
+  <!-- banner fase + timer -->
+  <div style="position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center">
+    <div style="background:linear-gradient(180deg,#26334f,#141d33);border:2px solid var(--gold);color:var(--gold2);border-radius:999px;
+      padding:7px 26px;font-family:var(--serif);font-weight:700;letter-spacing:.18em;font-size:15px;box-shadow:0 5px 16px rgba(0,0,0,.5)">RONDE 3 — GILIRAN ANDA</div>
+    <div style="margin:7px auto 0;width:300px;height:8px;border-radius:5px;background:rgba(10,12,20,.65);box-shadow:0 0 0 1.5px rgba(246,221,154,.5);overflow:hidden">
+      <div style="height:100%;width:62%;background:linear-gradient(90deg,#f6dd9a,#e3b959)"></div></div>
+    <div style="font-size:11px;color:#ffe9a3;text-shadow:0 1px 3px #000;margin-top:3px">Sisa waktu fase: 18 detik · maksimal 5 unit bertindak</div>
+  </div>
+  <div style="position:absolute;right:16px;top:14px;display:flex;gap:8px">
+    <button class="btn dark small">Auto: Mati</button><button class="btn small">Akhiri Fase ⏭</button>
+  </div>
+  <!-- log -->
+  <div style="position:absolute;left:16px;bottom:118px;width:308px;background:rgba(13,17,29,.72);border:1.5px solid rgba(246,221,154,.3);border-radius:10px;padding:8px 11px;color:#dfe7fa;font-size:11.8px;line-height:1.6">
+    <div>Shaman menyerang — Dire Wolf kena 39.</div>
+    <div>Monk memulihkan Archer +64 HP.</div>
+    <div style="color:#ffe9a3">Arjuna siap bertindak — pilih target.</div>
+  </div>
+  <!-- panel aksi -->
+  <div class="panel" style="position:absolute;right:16px;top:60px;width:264px;padding:10px">
+    <div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--ink2);margin-bottom:7px">ARJUNA — PEDANG · AP 108</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn red" style="justify-content:center">⚔ Serang</button>
+      <button class="btn" style="justify-content:center">Bertahan</button>
+      <button class="btn" style="grid-column:1/-1;justify-content:space-between">✦ Tebasan Silang <span style="font-size:11px;background:rgba(58,40,18,.18);padding:2px 8px;border-radius:99px">Pola ✚ · 1,5×</span></button>
+      <button class="btn dark" style="grid-column:1/-1;justify-content:center">Item — Ramuan Bintang (×4)</button>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:122px;background:linear-gradient(180deg,transparent,rgba(6,8,14,.62))"></div>
+    .pips i.f{background:var(--ap);box-shadow:0 0 4px rgba(232,185,62,.8)}
+  </style>
+</section>
+
+<!-- ============ 4 · FORMASI & KARAKTER ============ -->
+<section class="screen" id="s-formasi">
+  <div style="position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,#f8f1de,#eee0bd 70%,#e3d0a2)"></div>
+  <div style="position:absolute;left:0;right:0;top:0;height:52px;background:linear-gradient(180deg,#503a20,#3a2812);display:flex;align-items:center;padding:0 20px;gap:14px;color:var(--gold2)">
+    <span style="font-family:var(--serif);font-weight:700;letter-spacing:.16em;font-size:16px">FORMASI &amp; KARAKTER</span>
+    <span style="margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13.5px;color:#f6dd9a"><span style="width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a3,#c1912a);display:inline-block;border:1.5px solid #7c5c2a"></span><b>12.450</b> Emas</span>
+    <span class="chip" style="background:rgba(0,0,0,.25)">✕ Tutup</span>
+  </div>
+  <!-- kartu karakter -->
+  <div class="panel" style="position:absolute;left:18px;top:68px;width:272px;overflow:hidden">
+    <div style="height:196px;overflow:hidden;position:relative"><img src="assets/hero-half.webp" style="width:100%;height:100%;object-fit:cover;object-position:top">
+      <span class="tag" style="position:absolute;left:10px;bottom:10px;background:var(--navy);color:var(--gold2)">Karakter Utama</span></div>
+    <div style="padding:11px 14px 13px">
+      <div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:17px">Arjuna</b><span style="font-size:12px;color:var(--ink2)">Pedang · Lv. 12</span></div>
+      <div style="margin-top:7px;display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,#fdf3d0,#f6e3ae);border:1.5px solid var(--bronze);border-radius:8px;padding:6px 10px">
+        <span style="font-size:15px">☀</span><div style="font-size:12px;line-height:1.35"><b>Berkah Surya — Sang Pemimpin</b><br><span style="color:var(--ink2)">Aura party +5% · Pemulihan AP lebih cepat</span></div>
+        <span class="tag" style="margin-left:auto;background:var(--gold);color:#3a2812">Tingkat II</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin-top:11px;font-size:12.8px">
+        <span>⚔ Serangan <b style="float:right">128</b></span><span>🛡 Pertahanan <b style="float:right">86</b></span>
+        <span>❤ HP <b style="float:right">620</b></span><span>✦ MP <b style="float:right">150</b></span>
+        <span>➤ Kecepatan <b style="float:right">74</b></span><span>♛ Leadership <b style="float:right">8/8</b></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:10px"><span style="font-size:10.5px;font-weight:800;color:#8a5f14">EXP</span>
+        <div class="bar xp" style="flex:1"><i style="width:37%"></i></div><span style="font-size:10.5px;color:var(--ink2)">370/1000</span></div>
+    </div>
+  </div>
+  <!-- grid formasi -->
+  <div class="panel" style="position:absolute;left:308px;top:68px;width:412px;padding:0;overflow:hidden">
+    <div class="p-head"><span>Formasi 3 × 3</span><span style="letter-spacing:0;text-transform:none;font-family:var(--sans);font-size:11px;color:#b7c6e8">Seret untuk menukar posisi</span></div>
+    <div style="padding:13px 15px 15px">
+      <div style="display:flex;flex-direction:column;gap:9px" id="grid-formasi"></div>
+      <div style="font-size:11px;color:var(--ink2);margin-top:8px">▲ Baris paling atas = <b>DEPAN</b> (paling dekat musuh) · baris paling bawah = <b>BELAKANG</b>.</div>
+      <div style="font-size:11.8px;color:var(--ink2);margin-top:11px;line-height:1.5">Baris depan melindungi baris di belakangnya dari serangan melee. Jika <b style="color:#8f2b20">karakter utama gugur, party kalah</b> — jaga posisinya.</div>
+    </div>
+  </div>
+  <!-- perlengkapan + mercenary terpilih -->
+  <div style="position:absolute;right:18px;top:68px;width:288px;display:flex;flex-direction:column;gap:12px">
+    <div class="panel" style="overflow:hidden">
+      <div class="p-head"><span>Perlengkapan — Arjuna</span></div>
+      <div style="padding:10px 12px;display:flex;flex-direction:column;gap:7px;font-size:12.8px">
+        <div class="eq"><span class="med" style="width:30px;height:30px;font-size:12px;background:radial-gradient(circle at 35% 30%,#d9b06a,#96702c)">P</span><div><b>Pedang Bintang +2</b><br><span>ATK +24 · Relik bintang</span></div><span class="tag" style="margin-left:auto;background:#fdf3d0;color:#8a5f14;border:1px solid var(--rar-relik)">Relik</span></div>
+        <div class="eq"><span class="med" style="width:30px;height:30px;font-size:12px;background:radial-gradient(circle at 35% 30%,#a9805a,#6e4a26)">R</span><div><b>Rompi Berlapis</b><br><span>DEF +12</span></div></div>
+        <div class="eq"><span class="med" style="width:30px;height:30px;font-size:12px;background:radial-gradient(circle at 35% 30%,#c39bd8,#8e5aa8)">J</span><div><b>Jimat Surya</b><br><span>Aura +2% · dari quest Chandra</span></div></div>
+        <div class="eq" style="opacity:.55"><span class="med" style="width:30px;height:30px;font-size:12px;background:#b9ac93">—</span><div><b>Perisai</b><br><span>Slot kosong</span></div></div>
+      </div>
+    </div>
+    <div class="panel" style="overflow:hidden">
+      <div class="p-head"><span>Mercenary Terpilih</span><span class="tag" style="background:var(--gold);color:#3a2812">Grade B</span></div>
+      <div style="padding:10px 12px;font-size:12.8px;line-height:1.5">
+        <b>Viking</b> <span style="color:var(--ink2)">· Baris depan · Lv. 11</span><br>
+        Skill: <b>Baris Menghantam</b> — pola satu baris, 1,3×.<br>
+        <span style="color:var(--ink2)">Upah: 120 emas/battle · Setia 82%</span>
+        <div style="display:flex;gap:8px;margin-top:9px"><button class="btn small" style="flex:1;justify-content:center">Rekrut Baru</button><button class="btn dark small" style="flex:1;justify-content:center">Pasar Pemain</button></div>
+      </div>
+    </div>
+  </div>
+  <style>.eq{display:flex;gap:9px;align-items:center;background:rgba(255,255,255,.45);border:1.5px solid rgba(124,92,42,.35);border-radius:8px;padding:6px 9px}.eq span{font-size:11.3px;color:var(--ink2)}</style>
+  <script>
+    (function(){var rows=[['DEPAN — dekat musuh',[['S','Swordsman','#6e4a26','Pedang'],['V','Viking','#b3502e','Kapak'],['S','Spearman','#2e7f86','Tombak']]],
+      ['TENGAH',[['M','Monk','#7a4a9e','Penyembuh'],['A','Arjuna','#a8542a','Pedang · Utama'],['A','Archer','#4a7c43','Panah']]],
+      ['BELAKANG — terlindung',[['S','Shaman','#8e5aa8','Sihir'],['G','Gunner','#6b7280','Senapan'],['A','Artillery','#a0522d','Meriam']]]];
+    var g=document.getElementById('grid-formasi');
+    rows.forEach(function(r){var wrap=document.createElement('div');
+      wrap.style.cssText='display:grid;grid-template-columns:86px repeat(3,1fr);gap:9px;align-items:stretch';
+      var lab=document.createElement('div');
+      lab.style.cssText='display:flex;align-items:center;font-size:10.3px;font-weight:800;letter-spacing:.06em;color:var(--ink2);line-height:1.3';
+      lab.textContent=r[0]; wrap.appendChild(lab);
+      r[1].forEach(function(u){var d=document.createElement('div');
+        d.style.cssText='background:rgba(255,255,255,.5);border:1.5px solid rgba(124,92,42,.45);border-radius:10px;padding:9px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px'+(u[1]==='Arjuna'?';border:2.5px solid var(--gold);background:#fdf3d0':'');
+        d.innerHTML='<div class="med" style="width:46px;height:46px;font-size:17px;background:radial-gradient(circle at 35% 30%,#ffffff33,transparent),radial-gradient(circle at 35% 30%,'+u[2]+','+u[2]+')">'+u[0]+'</div><b style="font-size:11.5px">'+u[1]+'</b><span style="font-size:10px;color:var(--ink2)">'+u[3]+'</span>';
+        wrap.appendChild(d);});
+      g.appendChild(wrap);});})();
+  </script>
+</section>
+<!-- ============ 5 · TAS ============ -->
+<section class="screen" id="s-tas">
+  <div style="position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,#f8f1de,#eee0bd 70%,#e3d0a2)"></div>
+  <div style="position:absolute;left:0;right:0;top:0;height:52px;background:linear-gradient(180deg,#503a20,#3a2812);display:flex;align-items:center;padding:0 20px;gap:14px;color:var(--gold2)">
+    <span style="font-family:var(--serif);font-weight:700;letter-spacing:.16em;font-size:16px">TAS &amp; ITEM</span>
+    <span style="font-size:12.5px;color:#b7c6e8">Kapasitas 24/40 · Semua item bisa dijual ke pemain lain</span>
+    <span style="margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13.5px;color:#f6dd9a"><span style="width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a3,#c1912a);border:1.5px solid #7c5c2a"></span><b>12.450</b> Emas</span>
+    <span class="chip" style="background:rgba(0,0,0,.25)">✕ Tutup</span>
+  </div>
+  <div style="position:absolute;left:18px;top:68px;display:flex;gap:7px">
+    <span class="tab on">Semua</span><span class="tab">Obat</span><span class="tab">Senjata</span><span class="tab">Material</span><span class="tab">Relik</span>
+  </div>
+  <div class="panel" style="position:absolute;left:18px;top:112px;width:660px;padding:14px">
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px" id="grid-tas"></div>
+    <div style="display:flex;gap:8px;margin-top:13px;align-items:center">
+      <span style="font-size:12px;color:var(--ink2)">Urutkan:</span>
+      <button class="btn small">Terbaru</button><button class="btn small dark" style="background:linear-gradient(180deg,#efe3c8,#e0cfa3);color:var(--ink);box-shadow:0 3px 0 var(--bronze-d)">Kelangkaan</button>
+      <span style="margin-left:auto;font-size:12px;color:var(--ink2)">Pilih item untuk detail · seret ke lapak untuk menjual</span>
+    </div>
+  </div>
+  <div class="panel" style="position:absolute;right:18px;top:112px;width:318px;overflow:hidden">
+    <div class="p-head"><span>Detail Item</span><span class="tag" style="background:#cfe6fb;color:#1d5c9e">Langka</span></div>
+    <div style="padding:13px 15px">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="med" style="width:58px;height:58px;font-size:22px;border-radius:14px;background:radial-gradient(circle at 35% 30%,#7fb8e8,#2e6da8)">R</div>
+        <div><b style="font-size:16.5px">Ramuan Bintang</b><br><span style="font-size:12px;color:var(--ink2)">Obat · Tumpukan ×7</span></div>
+      </div>
+      <p style="font-size:12.8px;line-height:1.55;margin-top:10px">Pulihkan <b>300 HP</b> satu unit. Diseduh dari pecahan bintang yang dilelehkan — berkilau lembut di botolnya.</p>
+      <div style="font-size:12.5px;margin-top:9px;line-height:1.7;border-top:1px dashed rgba(124,92,42,.4);padding-top:8px">
+        Harga jual NPC: <b class="gold-txt">175 emas</b><br>
+        Harga pasar pemain: <b class="gold-txt">320–380 emas</b><br>
+        Sumber: drop Padang Rumput · racikan Alkemis</div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn red small" style="flex:1;justify-content:center">Pakai</button>
+        <button class="btn small" style="flex:1;justify-content:center">Jual</button>
+        <button class="btn dark small" style="flex:1;justify-content:center">Ke Lapak</button>
+      </div>
+    </div>
+  </div>
+  <style>.tab{padding:7px 16px;border-radius:99px;border:2px solid var(--bronze-d);background:rgba(246,239,221,.85);font-weight:700;font-size:12.5px;cursor:pointer}
+  .tab.on{background:linear-gradient(180deg,#503a20,#3a2812);color:var(--gold2)}
+  .tile{background:rgba(255,255,255,.55);border:2px solid var(--bronze-d);border-radius:11px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+  .tile small{font-size:9.3px;color:var(--ink2);text-align:center;line-height:1.15;height:22px;overflow:hidden}
+  .tile .cnt{position:absolute;top:-6px;right:-6px;background:var(--navy);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 7px;border:1.5px solid var(--gold2)}</style>
+  <script>
+    (function(){var items=[['R','Ramuan Bintang',7,'langka','#2e6da8'],['R','Ramuan Besar',3,'umum','#8a7a5f'],['P','Pedang Pendek',1,'umum','#6e4a26'],['B','Pecahan Bintang',2,'relik','#c1912a'],
+      ['B','Bulu Serigala',12,'umum','#7a6a55'],['T','Taring Dire Wolf',4,'langka','#2e6da8'],['J','Jimat Surya',1,'epik','#8e5aa8'],['B','Buku: Tebasan Silang',1,'epik','#8e5aa8'],
+      ['B','Bijih Besi',9,'umum','#6b7280'],['R','Roti Kering',5,'umum','#a9805a'],['P','Panah Bintang',16,'relik','#c1912a'],['K','Kunci Kawah Utara',1,'epik','#8e5aa8'],
+      ['K','Kulit Wolf',6,'umum','#7a6a55'],['E','Elixir MP',4,'langka','#2e6da8'],['S','Serbuk Bintang',11,'langka','#2e6da8'],['C','Cincin Gesit',1,'langka','#2e6da8'],
+      ['T','Topi Jerami',1,'umum','#a9805a'],['M','Madu Hutan',3,'umum','#c1912a'],['D','Darah Ogre',2,'epik','#8e5aa8'],['L','Lonceng Perak',1,'relik','#c1912a'],
+      ['P','Pisau Lempar',8,'umum','#6b7280'],['A','Air Suci Kuil',2,'langka','#2e6da8'],['G','Gading Wolf',1,'langka','#2e6da8'],['S','Sisik Naga Kecil',1,'relik','#c1912a']];
+    var rar={'umum':'var(--rar-umum)','langka':'var(--rar-langka)','epik':'var(--rar-epik)','relik':'var(--rar-relik)'};
+    var g=document.getElementById('grid-tas');
+    items.forEach(function(it,i){var d=document.createElement('div');d.className='tile';
+      d.style.borderColor=rar[it[3]]; if(i===0){d.style.boxShadow='0 0 0 3px rgba(227,185,89,.75)';d.style.background='#fdf3d0';}
+      d.innerHTML='<div class="med" style="width:42px;height:42px;font-size:16px;border-radius:11px;background:radial-gradient(circle at 35% 30%,#ffffff40,transparent),radial-gradient(circle at 35% 30%,'+it[4]+','+it[4]+')">'+it[0]+'</div><small>'+it[1]+'</small>'+(it[2]>1?'<span class="cnt">×'+it[2]+'</span>':'');
+      g.appendChild(d);});})();
+  </script>
+</section>
+
+<!-- ============ 6 · LAPAK ============ -->
+<section class="screen" id="s-lapak">
+  <img class="bg" src="assets/town.webp" alt="">
+  <div style="position:absolute;inset:0;background:rgba(16,14,10,.45)"></div>
+  <div class="panel" style="position:absolute;left:50%;top:44px;transform:translateX(-50%);width:880px;overflow:hidden">
+    <div class="p-head" style="font-size:14px;padding:10px 16px"><span>🏪 Lapak Pemain — “Bara &amp; Baja” · milik Sinta</span>
+      <span style="letter-spacing:0;text-transform:none;font-family:var(--sans);font-size:11.5px;color:#b7c6e8">Dekat gerbang timur · buka 24 jam</span></div>
+    <div style="padding:13px 16px;display:flex;gap:16px">
+      <div style="flex:1">
+        <div style="display:flex;gap:7px;margin-bottom:10px"><span class="tab on">Beli</span><span class="tab">Jual Milik Saya</span><span class="tab">Permintaan Beli</span>
+          <span style="margin-left:auto;font-size:12px;color:var(--ink2);align-self:center">🔍 Cari item di semua lapak…</span></div>
+        <div id="rows-lapak" style="display:flex;flex-direction:column;gap:7px"></div>
+        <div style="font-size:11.8px;color:var(--ink2);margin-top:10px">Harga ditentukan penjual. Pajak pasar 2% — perdagangan antar pemain selalu aktif, termasuk relik bintang.</div>
+      </div>
+      <div style="width:248px;background:rgba(255,255,255,.5);border:1.5px solid rgba(124,92,42,.4);border-radius:10px;padding:11px 13px;height:fit-content">
+        <b style="font-size:13.5px">Keranjang</b>
+        <div style="font-size:12.5px;line-height:1.75;margin-top:6px">
+          Pedang Bintang +1 <span style="float:right">45.000</span><br>
+          Ramuan Bintang ×3 <span style="float:right">1.050</span><br>
+          <span style="color:var(--ink2)">Pajak pasar (2%)</span> <span style="float:right">921</span>
+        </div>
+        <div style="border-top:1.5px dashed rgba(124,92,42,.5);margin-top:7px;padding-top:7px;font-size:13.5px">
+          Total <b class="gold-txt" style="float:right">46.971 emas</b></div>
+        <div style="font-size:11.5px;color:var(--ink2);margin-top:4px">Emas Anda: 12.450 — <span style="color:#8f2b20;font-weight:700">kurang 34.521</span></div>
+        <button class="btn red" style="width:100%;justify-content:center;margin-top:10px">Beli Sekarang</button>
+        <button class="btn dark small" style="width:100%;justify-content:center;margin-top:8px">Buka Lapak Saya</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function(){var rows=[['P','Pedang Bintang +1','ATK +31 · Relik','relik','#c1912a','45.000','Stok 1'],
+      ['B','Pecahan Bintang','Material racikan langka','relik','#c1912a','12.500','Stok 6'],
+      ['R','Ramuan Bintang','Pulihkan 300 HP','langka','#2e6da8','350','Stok 23'],
+      ['J','Jimat Bulan','MP +20 · Berkah Chandra','epik','#8e5aa8','28.000','Stok 1'],
+      ['B','Bulu Serigala','Material kerajinan','umum','#7a6a55','45','Stok 140'],
+      ['T','Taring Dire Wolf','Material tempa','langka','#2e6da8','890','Stok 17']];
+    var rar={'umum':'var(--rar-umum)','langka':'var(--rar-langka)','epik':'var(--rar-epik)','relik':'var(--rar-relik)'};
+    var g=document.getElementById('rows-lapak');
+    rows.forEach(function(r){var d=document.createElement('div');
+      d.style.cssText='display:flex;gap:11px;align-items:center;background:rgba(255,255,255,.55);border:1.5px solid rgba(124,92,42,.4);border-left:5px solid '+rar[r[3]]+';border-radius:9px;padding:7px 11px';
+      d.innerHTML='<div class="med" style="width:38px;height:38px;font-size:15px;border-radius:10px;background:radial-gradient(circle at 35% 30%,#ffffff40,transparent),radial-gradient(circle at 35% 30%,'+r[4]+','+r[4]+')">'+r[0]+'</div>'+
+      '<div style="flex:1"><b style="font-size:13.5px">'+r[1]+'</b><br><span style="font-size:11.5px;color:var(--ink2)">'+r[2]+'</span></div>'+
+      '<span style="font-size:11.5px;color:var(--ink2)">'+r[6]+'</span><b class="gold-txt" style="min-width:74px;text-align:right">'+r[5]+'</b>'+
+      '<button class="btn small" style="padding:4px 11px">+ Beli</button>';
+      g.appendChild(d);});})();
+  </script>
+</section>
+
+<!-- ============ 7 · DIALOG & QUEST ============ -->
+<section class="screen" id="s-dialog">
+  <img class="bg" src="assets/field.webp" alt=""><div class="shade"></div>
+  <div style="position:absolute;left:50%;top:120px;transform:translateX(-50%);text-align:center">
+    <div class="med" style="width:74px;height:74px;margin:0 auto;font-size:30px;background:radial-gradient(circle at 35% 30%,#cfe0ff,#5a74a8)">☾</div>
+    <div style="margin-top:7px"><span class="chip" style="font-size:13px">Chandra — Sang Penenang · Graha Bulan</span></div>
+  </div>
+  <div class="panel" style="position:absolute;right:16px;top:16px;width:262px;overflow:hidden">
+    <div class="p-head" style="font-size:11.5px"><span>Jurnal Quest</span><span>BAB 1</span></div>
+    <div style="padding:10px 13px;font-size:12.5px;line-height:1.5">
+      <b style="color:#8a5f14">[Utama] Cahaya yang Jatuh</b>
+      <div class="bar xp" style="margin:5px 0 3px"><i style="width:60%"></i></div>
+      <span style="color:var(--ink2)">Dengarkan kisah Chandra (sedang berlangsung)</span>
+      <div style="margin-top:8px;border-top:1px dashed rgba(124,92,42,.4);padding-top:8px"><b>[Utama] Kawah Pertama</b><br>
+      <span style="color:var(--ink2)">Jelajahi kawah di utara Padang Rumput · terkunci</span></div>
+      <div style="margin-top:8px;border-top:1px dashed rgba(124,92,42,.4);padding-top:8px"><b>[Pengabdian] Jalan Sang Penenang</b><br>
+      <span style="color:var(--ink2)">Sembuhkan 10 pemain lain · 0/10 — jalan berkah Chandra</span></div>
+    </div>
+  </div>
+  <div class="panel" style="position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:880px;padding:0;overflow:hidden">
+    <div style="display:flex;gap:14px;padding:15px 18px 13px">
+      <img src="assets/avatar.png" style="width:66px;height:66px;border-radius:50%;border:2.5px solid var(--gold);object-fit:cover;opacity:.0;position:absolute">
+      <div style="width:66px;height:66px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#cfe0ff,#5a74a8);border:2.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff">☾</div>
+      <div style="flex:1">
+        <b style="font-family:var(--serif);font-size:15.5px;color:#5a3d8f">Chandra</b>
+        <span style="font-size:11.5px;color:var(--ink2)"> · Graha Bulan, Sang Penenang</span>
+        <p style="font-size:14.3px;line-height:1.6;margin-top:4px">“Kawah di utara berdenyut lagi, Orang Luar. Kami para Graha tidak bisa mendekatinya — Gerhana membaca setiap langkah kami. Tapi engkau… <b>takdirmu tidak tertulis</b>. Maukah engkau pergi ke tempat yang tidak bisa kami pijak?”</p>
+        <div style="display:flex;gap:8px;margin-top:11px">
+          <button class="btn red small">✔ Terima Quest — Kawah Pertama</button>
+          <button class="btn small">Tanya: Gerhana Besar</button>
+          <button class="btn small">Tanya: Berkah Bulan</button>
+          <span style="margin-left:auto;font-size:12px;color:var(--ink2);align-self:center">Lanjut ▶</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+<nav id="switch"></nav>
+<script>
+  var SCREENS=[['title','1 · Judul'],['hud','2 · HUD Dunia'],['battle','3 · Battle'],['formasi','4 · Formasi'],['tas','5 · Tas'],['lapak','6 · Lapak'],['dialog','7 · Dialog & Quest']];
+  var nav=document.getElementById('switch');
+  SCREENS.forEach(function(s){var b=document.createElement('button');b.textContent=s[1];b.dataset.id=s[0];
+    b.onclick=function(){location.hash=s[0]};nav.appendChild(b);});
+  function show(){var id=(location.hash||'#title').slice(1);
+    document.querySelectorAll('.screen').forEach(function(e){e.classList.toggle('on',e.id==='s-'+id)});
+    document.querySelectorAll('#switch button').forEach(function(b){b.classList.toggle('on',b.dataset.id===id)});}
+  window.addEventListener('hashchange',show);show();
+</script>
+</body></html>

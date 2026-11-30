@@ -62,8 +62,73 @@ export function defaultEnemyParty() {
   ];
 }
 
+// ---------- Formasi musuh acak per tingkat ----------
+// monster biasa: 2-5 unit · setara mini bos: 5-9 unit (memuat Ogre) ·
+// bos: 9 unit penuh (King Slime + Ogre + pengawal). Penempatan menghormati
+// peran: melee cenderung ke baris depan, ranged/magic ke belakang.
+const MOB_DEFS = {
+  goblin:  { name: 'Goblin',          cls: 'Goblin',         type: 'melee',  hp: 300, atk: 34, def: 12, apGain: 30, skill: null, dup: true },
+  wolf:    { name: 'Dire Wolf',       cls: 'Wolf',           type: 'melee',  hp: 340, atk: 45, def: 12, apGain: 42, skill: null, dup: true },
+  orc:     { name: 'Orc Brute',       cls: 'Orc',            type: 'melee',  hp: 540, atk: 46, def: 16, apGain: 27, skill: { name: 'Hantaman Baris', mult: 1.0, pattern: 'row' } },
+  sarcher: { name: 'Skeleton Archer', cls: 'Skeleton Archer', type: 'ranged', hp: 280, atk: 43, def: 10, apGain: 36, skill: null },
+  smage:   { name: 'Skeleton Mage',   cls: 'Skeleton Mage',  type: 'magic',  hp: 270, atk: 50, def: 10, apGain: 39, skill: null },
+  dshaman: { name: 'Dark Shaman',     cls: 'Dark Shaman',    type: 'magic',  hp: 300, atk: 46, def: 12, apGain: 38, skill: { name: 'Ritual Gelap', mult: 1.5, pattern: 'heal' } },
+  ogre:    { name: 'Ogre',            cls: 'Ogre',           type: 'melee',  hp: 800, atk: 52, def: 18, apGain: 26, skill: { name: 'Ayunan Raksasa', mult: 1.1, pattern: 'row' } },
+  slime:   { name: 'King Slime',      cls: 'Slime',          type: 'melee',  hp: 460, atk: 30, def: 30, apGain: 24, skill: null },
+};
+const NORMAL_POOL = ['goblin', 'wolf', 'orc', 'sarcher', 'smage', 'dshaman'];
+
+function mulberry(seed) {
+  let a = seed | 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function rollEnemyParty(tier, seed = 1) {
+  const rng = mulberry((seed ^ 0x9e3779b9) | 0);
+  let count, leaders = [];
+  if (tier === 'boss') { count = 9; leaders = ['slime', 'ogre']; }
+  else if (tier === 'miniboss') { count = 5 + Math.floor(rng() * 5); leaders = ['ogre']; }
+  else { count = 2 + Math.floor(rng() * 4); }
+  const need = count - leaders.length;
+  const pool = [...NORMAL_POOL];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const picks = pool.slice(0, Math.min(need, pool.length));
+  while (picks.length < need) picks.push(rng() < 0.5 ? 'goblin' : 'wolf');
+  const keys = [...leaders, ...picks];
+  // Penempatan: melee dulu (memperebutkan baris depan), lalu sisanya.
+  const order = [...keys].sort((a, b) => (MOB_DEFS[a].type === 'melee' ? 0 : 1) - (MOB_DEFS[b].type === 'melee' ? 0 : 1));
+  const used = new Set();
+  const placed = new Map();
+  for (const key of order) {
+    const def = MOB_DEFS[key];
+    const rowPref = def.type === 'melee' ? [0, 1, 2] : [2, 1, 0];
+    const cells = [];
+    for (const r of rowPref) for (const c of [0, 1, 2]) cells.push([r, c]);
+    // acak ringan di dalam urutan preferensi baris
+    cells.sort((a, b) => (rowPref.indexOf(a[0]) - rowPref.indexOf(b[0])) || (rng() - 0.5));
+    const cell = cells.find(([r, c]) => !used.has(r + ',' + c));
+    used.add(cell[0] + ',' + cell[1]);
+    placed.set(key + '@' + cell[0] + ',' + cell[1], { key, row: cell[0], col: cell[1] });
+  }
+  const seen = {};
+  return keys.map((key) => {
+    const spot = [...placed.values()].find((p) => p.key === key && !p.taken);
+    spot.taken = true;
+    seen[key] = (seen[key] || 0) + 1;
+    const d = MOB_DEFS[key];
+    const id = 'e-' + key + (seen[key] > 1 ? seen[key] : '');
+    return U(id, 'E', d.name, 'mob', d.cls, d.type, spot.row, spot.col, d.hp, d.atk, d.def, d.apGain, d.skill);
+  });
+}
+
 // ---------- Pembuatan state ----------
-export function createBattle({ seed = 1, variance = true, player = defaultPlayerParty(), enemy = defaultEnemyParty() } = {}) {
+export function createBattle({ seed = 1, variance = true, tier = null, player = defaultPlayerParty(), enemy = null } = {}) {
+  if (!enemy) enemy = tier ? rollEnemyParty(tier, seed) : defaultEnemyParty();
   const units = {};
   for (const u of [...player, ...enemy]) units[u.id] = u;
   const state = {

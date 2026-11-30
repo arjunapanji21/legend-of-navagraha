@@ -12,9 +12,8 @@
     background: radial-gradient(120% 90% at 30% 0%, #24365e 0%, #141f38 55%, #0b1120 100%);
     user-select:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
   }
-  #app { display:flex; height:100vh; }
-  #field { flex:1; position:relative; display:flex; flex-direction:column; padding:10px 14px 8px; min-width:0; min-height:0; }
-  #stage-wrap { flex:1; position:relative; min-height:0; }
+  #app { position:relative; height:100%; }
+  #stage-wrap { position:absolute; inset:0; }
   #stage {
     position:absolute; left:50%; top:50%; width:1060px; height:660px; flex:none; border-radius:18px; overflow:hidden;
     background:
@@ -81,14 +80,27 @@
   .hitflash { animation: hitF .3s; }
   @keyframes hitF { 30%{ filter:brightness(2.2) saturate(.4);} }
 
-  #midbar { display:flex; align-items:center; gap:14px; justify-content:center; padding:8px 0 2px; }
-  #phase-pill { background:rgba(10,16,30,.75); border:1px solid rgba(255,255,255,.2); border-radius:99px; padding:5px 16px; font-weight:700; font-size:13.5px; }
-  #timer-wrap { width:210px; height:8px; background:rgba(0,0,0,.5); border-radius:99px; overflow:hidden; border:1px solid rgba(255,255,255,.18); }
-  #timer-fill { height:100%; width:100%; background:linear-gradient(90deg,#7ee2ff,#4a93ff); }
+  /* ===== HUD overlay: bahasa desain Navagraha (kertas hangat + perunggu + emas) ===== */
+  #hud-top { position:absolute; top:12px; left:14px; right:14px; display:flex; align-items:flex-start; gap:12px; z-index:30; pointer-events:none; }
+  .paper { background:linear-gradient(180deg,#f6efdd,#eee1c2); border:2px solid #7c5c2a; border-radius:12px;
+    box-shadow:0 8px 22px rgba(0,0,0,.4), inset 0 1px 0 #fffdf4; color:#2e2118; }
+  #target-panel { width:236px; padding:9px 12px; pointer-events:auto; }
+  #target-panel .tp-name { font-weight:800; font-size:14.5px; }
+  #target-panel .tp-sub { font-size:11px; color:#6b5a44; margin:1px 0 5px; }
+  .tp-bar { height:9px; background:#d8c9a3; border:1px solid #a68d55; border-radius:99px; overflow:hidden; }
+  .tp-fill { height:100%; background:linear-gradient(90deg,#c0392b,#e2574c); }
+  .tp-fill.ally { background:linear-gradient(90deg,#5d8a3c,#7fae4e); }
+  #target-panel .tp-hp { font-size:10.5px; color:#6b5a44; margin-top:3px; font-weight:700; }
+  #phase-center { flex:1; display:flex; flex-direction:column; align-items:center; gap:7px; padding-top:2px; }
+  #phase-pill { background:linear-gradient(180deg,#31456e,#22314f); border:1.5px solid #e3b959; border-radius:99px;
+    padding:6px 20px; font-family:Georgia,'Times New Roman',serif; font-weight:700; font-size:14.5px; letter-spacing:.06em;
+    color:#f6dd9a; white-space:nowrap; box-shadow:0 6px 18px rgba(0,0,0,.45); text-transform:uppercase; }
+  #timer-wrap { width:230px; height:9px; background:rgba(20,14,6,.65); border-radius:99px; overflow:hidden; border:1.5px solid #a68d55; }
+  #timer-fill { height:100%; width:100%; background:linear-gradient(90deg,#f6dd9a,#e3b959); }
   #timer-fill.warn { background:linear-gradient(90deg,#f2a03d,#e2543e); }
-
-  #panel { width:308px; flex:none; background:rgba(9,13,24,.92); border-left:1px solid rgba(255,255,255,.12);
-    display:flex; flex-direction:column; padding:14px; gap:12px; min-height:0; }
+  #hud-right { width:262px; display:flex; flex-direction:column; gap:8px; pointer-events:auto; }
+  #hud-btns { display:flex; gap:8px; justify-content:flex-end; }
+  .hud-btn { text-align:center; }
 
   /* ===== Responsif: elemen UI lebih besar di panggung portrait (panggung internal lebih sempit) ===== */
   #stage.port .unit { width:134px; }
@@ -101,40 +113,38 @@
   #stage.port .dmg-float { font-size:30px; }
   #stage.port .stage-label { font-size:14px; }
 
-  /* ===== HP portrait: panel pindah ke bawah panggung ===== */
-  @media (max-aspect-ratio: 1/1) {
-    #app { flex-direction:column; }
-    #field { padding:8px 8px 4px; }
-    #panel { width:100%; flex:0 1 46%; border-left:none; border-top:1px solid rgba(255,255,255,.12); padding:10px 12px; gap:8px; }
-    #panel h1 { font-size:15px; }
-    #actions { min-height:0; }
-    #log { min-height:54px; }
-    #midbar { padding:6px 0 2px; }
-  }
-  /* ===== Layar kecil / landscape pendek ===== */
+  /* ===== Panel aksi di KANAN ATAS (revisi Arjuna 2026-11-30) ===== */
+  #actions { padding:10px 12px; }
+  #actions .ahead { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:8px; }
+  #actions .ahead b { font-size:14px; }
+  #actions .ahead span { font-size:11px; color:#6b5a44; font-weight:700; white-space:nowrap; }
+  #actions .hint { font-size:12.3px; color:#4c3d2a; line-height:1.45; }
+  .hint { font-size:12.5px; opacity:.8; line-height:1.5; }
+  .abtn { background:linear-gradient(180deg,#fdf6df,#e8d5a4); color:#4a3208; border:1.5px solid #7c5c2a; border-radius:9px;
+    padding:8px 11px; font-size:13px; font-weight:700; cursor:pointer; text-align:left;
+    box-shadow:0 3px 0 #7c5c2a, 0 8px 16px rgba(0,0,0,.25); font-family:inherit; }
+  .abtn:hover { filter:brightness(1.05); }
+  .abtn small { display:block; font-weight:500; opacity:.75; font-size:10.5px; margin-top:1px; }
+  .abtn.primary { background:linear-gradient(180deg,#c74b3a,#a33327); border-color:#6e1f16; color:#fff;
+    box-shadow:0 3px 0 #6e1f16, 0 8px 16px rgba(0,0,0,.3); }
+  .abtn:disabled { opacity:.45; cursor:default; }
+  .row-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .row-btns .abtn { text-align:left; }
+  /* Log ringkas melayang di kiri bawah — hanya beberapa baris terakhir. */
+  #log { position:absolute; left:12px; bottom:14px; width:320px; max-width:42vw; max-height:148px; overflow:hidden;
+    z-index:20; pointer-events:none; font-size:11.5px; line-height:1.5; background:rgba(6,10,18,.55);
+    border:1px solid rgba(255,255,255,.09); border-radius:10px; padding:8px 11px; }
+  #log div { border-bottom:1px dashed rgba(255,255,255,.07); padding:2px 0; }
+  /* ===== Layar kecil / portrait: log disembunyikan, kontrol lebih ringkas ===== */
   @media (max-width: 760px) {
-    #panel { width:264px; padding:10px; gap:8px; }
-    #panel .sub { display:none; }
     .abtn { padding:8px 10px; font-size:13px; }
   }
-  @media (max-aspect-ratio: 1/1) and (max-width: 760px) {
-    #panel { width:100%; }
-    #panel h1 { display:none; }
+  @media (max-aspect-ratio: 1/1) {
+    #log { display:none; }
+    #target-panel { display:none; }
+    #hud-right { width:208px; }
+    #timer-wrap { width:130px; }
   }
-  #panel h1 { font-size:16px; letter-spacing:.02em; }
-  #panel .sub { font-size:11.5px; opacity:.7; margin-top:2px; line-height:1.45; }
-  #actions { display:flex; flex-direction:column; gap:8px; min-height:132px; }
-  .hint { font-size:12.5px; opacity:.8; line-height:1.5; }
-  .abtn { background:#22335c; color:#e8e4d8; border:1px solid rgba(255,255,255,.22); border-radius:10px;
-    padding:9px 12px; font-size:13.5px; font-weight:600; cursor:pointer; text-align:left; }
-  .abtn:hover { background:#2d4479; }
-  .abtn small { display:block; font-weight:400; opacity:.75; font-size:11px; margin-top:1px; }
-  .abtn.primary { background:#7a4d16; border-color:#ffd34d; }
-  .row-btns { display:flex; gap:8px; }
-  .row-btns .abtn { flex:1; text-align:center; }
-  #log { flex:1; overflow-y:auto; font-size:12px; line-height:1.55; background:rgba(255,255,255,.04);
-    border:1px solid rgba(255,255,255,.09); border-radius:10px; padding:9px 11px; }
-  #log div { border-bottom:1px dashed rgba(255,255,255,.07); padding:2px 0; }
   #overlay { position:fixed; inset:0; background:rgba(5,8,16,.72); display:none; align-items:center; justify-content:center; z-index:50; }
   #overlay .card { background:#101828; border:1px solid rgba(255,255,255,.2); border-radius:18px; padding:34px 44px; text-align:center; }
   #overlay h2 { font-size:34px; margin-bottom:8px; }
@@ -143,31 +153,28 @@
 </head>
 <body>
 <div id="app">
-  <div id="field">
-    <div id="stage-wrap">
-      <div id="stage">
-        <svg class="ground" id="ground" width="1060" height="660" viewBox="0 0 1060 660"></svg>
-        <div class="stage-label" style="top:12px; left:18px;">Formasi Musuh</div>
-        <div class="stage-label" style="bottom:12px; right:18px;">Formasi Anda — 1 Main + 8 Mercenary</div>
-      </div>
+  <div id="stage-wrap">
+    <div id="stage">
+      <svg class="ground" id="ground" width="1060" height="660" viewBox="0 0 1060 660"></svg>
+      <div class="stage-label" style="top:12px; left:18px;">Formasi Musuh</div>
+      <div class="stage-label" style="bottom:12px; right:18px;">Formasi Anda — 1 Main + 8 Mercenary</div>
     </div>
-    <div id="midbar">
+  </div>
+  <div id="hud-top">
+    <div id="target-panel" class="paper"></div>
+    <div id="phase-center">
       <div id="phase-pill">Memuat…</div>
       <div id="timer-wrap"><div id="timer-fill"></div></div>
     </div>
-  </div>
-  <div id="panel">
-    <div>
-      <h1>Battle — Prototipe Fase 0</h1>
-      <div class="sub">Kamera diagonal 2.5D ala Atlantica Online: unit berdiri di lantai arena dengan ring alas. Klik unit ber-ring emas untuk bertindak (maks. 5 unit per fase, butuh 100 AP). Melee hanya bisa menyerang baris terdepan musuh. Jika <b>Arjuna (Main)</b> tumbang, party musnah.</div>
+    <div id="hud-right">
+      <div id="hud-btns">
+        <button class="abtn hud-btn" id="btn-auto">Auto: Mati</button>
+        <button class="abtn hud-btn" id="btn-end">Akhiri Fase</button>
+      </div>
+      <div id="actions" class="paper"></div>
     </div>
-    <div id="actions"></div>
-    <div class="row-btns">
-      <button class="abtn" id="btn-auto">Auto: Mati</button>
-      <button class="abtn" id="btn-end">Akhiri Fase</button>
-    </div>
-    <div id="log"></div>
   </div>
+  <div id="log"></div>
 </div>
 <div id="overlay"><div class="card">
   <h2 id="ov-title">MENANG</h2>
@@ -240,8 +247,73 @@ function defaultEnemyParty() {
   ];
 }
 
+// ---------- Formasi musuh acak per tingkat ----------
+// monster biasa: 2-5 unit · setara mini bos: 5-9 unit (memuat Ogre) ·
+// bos: 9 unit penuh (King Slime + Ogre + pengawal). Penempatan menghormati
+// peran: melee cenderung ke baris depan, ranged/magic ke belakang.
+const MOB_DEFS = {
+  goblin:  { name: 'Goblin',          cls: 'Goblin',         type: 'melee',  hp: 300, atk: 34, def: 12, apGain: 30, skill: null, dup: true },
+  wolf:    { name: 'Dire Wolf',       cls: 'Wolf',           type: 'melee',  hp: 340, atk: 45, def: 12, apGain: 42, skill: null, dup: true },
+  orc:     { name: 'Orc Brute',       cls: 'Orc',            type: 'melee',  hp: 540, atk: 46, def: 16, apGain: 27, skill: { name: 'Hantaman Baris', mult: 1.0, pattern: 'row' } },
+  sarcher: { name: 'Skeleton Archer', cls: 'Skeleton Archer', type: 'ranged', hp: 280, atk: 43, def: 10, apGain: 36, skill: null },
+  smage:   { name: 'Skeleton Mage',   cls: 'Skeleton Mage',  type: 'magic',  hp: 270, atk: 50, def: 10, apGain: 39, skill: null },
+  dshaman: { name: 'Dark Shaman',     cls: 'Dark Shaman',    type: 'magic',  hp: 300, atk: 46, def: 12, apGain: 38, skill: { name: 'Ritual Gelap', mult: 1.5, pattern: 'heal' } },
+  ogre:    { name: 'Ogre',            cls: 'Ogre',           type: 'melee',  hp: 800, atk: 52, def: 18, apGain: 26, skill: { name: 'Ayunan Raksasa', mult: 1.1, pattern: 'row' } },
+  slime:   { name: 'King Slime',      cls: 'Slime',          type: 'melee',  hp: 460, atk: 30, def: 30, apGain: 24, skill: null },
+};
+const NORMAL_POOL = ['goblin', 'wolf', 'orc', 'sarcher', 'smage', 'dshaman'];
+
+function mulberry(seed) {
+  let a = seed | 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function rollEnemyParty(tier, seed = 1) {
+  const rng = mulberry((seed ^ 0x9e3779b9) | 0);
+  let count, leaders = [];
+  if (tier === 'boss') { count = 9; leaders = ['slime', 'ogre']; }
+  else if (tier === 'miniboss') { count = 5 + Math.floor(rng() * 5); leaders = ['ogre']; }
+  else { count = 2 + Math.floor(rng() * 4); }
+  const need = count - leaders.length;
+  const pool = [...NORMAL_POOL];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const picks = pool.slice(0, Math.min(need, pool.length));
+  while (picks.length < need) picks.push(rng() < 0.5 ? 'goblin' : 'wolf');
+  const keys = [...leaders, ...picks];
+  // Penempatan: melee dulu (memperebutkan baris depan), lalu sisanya.
+  const order = [...keys].sort((a, b) => (MOB_DEFS[a].type === 'melee' ? 0 : 1) - (MOB_DEFS[b].type === 'melee' ? 0 : 1));
+  const used = new Set();
+  const placed = new Map();
+  for (const key of order) {
+    const def = MOB_DEFS[key];
+    const rowPref = def.type === 'melee' ? [0, 1, 2] : [2, 1, 0];
+    const cells = [];
+    for (const r of rowPref) for (const c of [0, 1, 2]) cells.push([r, c]);
+    // acak ringan di dalam urutan preferensi baris
+    cells.sort((a, b) => (rowPref.indexOf(a[0]) - rowPref.indexOf(b[0])) || (rng() - 0.5));
+    const cell = cells.find(([r, c]) => !used.has(r + ',' + c));
+    used.add(cell[0] + ',' + cell[1]);
+    placed.set(key + '@' + cell[0] + ',' + cell[1], { key, row: cell[0], col: cell[1] });
+  }
+  const seen = {};
+  return keys.map((key) => {
+    const spot = [...placed.values()].find((p) => p.key === key && !p.taken);
+    spot.taken = true;
+    seen[key] = (seen[key] || 0) + 1;
+    const d = MOB_DEFS[key];
+    const id = 'e-' + key + (seen[key] > 1 ? seen[key] : '');
+    return U(id, 'E', d.name, 'mob', d.cls, d.type, spot.row, spot.col, d.hp, d.atk, d.def, d.apGain, d.skill);
+  });
+}
+
 // ---------- Pembuatan state ----------
-function createBattle({ seed = 1, variance = true, player = defaultPlayerParty(), enemy = defaultEnemyParty() } = {}) {
+function createBattle({ seed = 1, variance = true, tier = null, player = defaultPlayerParty(), enemy = null } = {}) {
+  if (!enemy) enemy = tier ? rollEnemyParty(tier, seed) : defaultEnemyParty();
   const units = {};
   for (const u of [...player, ...enemy]) units[u.id] = u;
   const state = {
@@ -485,10 +557,12 @@ function proj(side, row, col) {
 
 let S = null;
 let selected = null;
+let hoveredUnit = null;
 let pendingAction = null;
 let autoMode = new URLSearchParams(location.search).has('auto');
 let busy = false;
 let phaseDeadline = 0, timerInt = null;
+let playerPhaseLive = false, phaseExpired = false;
 let heroFrame = 'ID1', heroTimer = null;
 
 const $ = id => document.getElementById(id);
@@ -510,6 +584,12 @@ function applyOrientation() {
 }
 window.addEventListener('resize', applyOrientation);
 window.addEventListener('orientationchange', () => setTimeout(applyOrientation, 60));
+// Jaga skala panggung: bila wadah panggung berubah ukuran — misalnya dari 0
+// (iframe dimuat selagi tersembunyi) menjadi ukuran nyata — fit ulang
+// otomatis. Tanpa ini panggung bisa tertinggal di scale(0): layar hitam.
+if (window.ResizeObserver) {
+  new ResizeObserver(() => { try { fitStage(); } catch (e) {} }).observe(document.getElementById('stage-wrap'));
+}
 
 function buildFloor() {
   const svg = $('ground');
@@ -623,35 +703,57 @@ function render() {
         ((S.phase === 'player' && u.side === 'P') || (S.phase === 'enemy' && u.side === 'E')))
       cell.classList.add('side-glow');
     cell.onclick = () => onCellClick(u.id);
+    cell.onmouseenter = () => { hoveredUnit = u.id; updateTargetPanel(); };
+    cell.onmouseleave = () => { hoveredUnit = null; updateTargetPanel(); };
   }
   const pill = $('phase-pill');
   if (S.winner) pill.textContent = S.winner === 'P' ? 'MENANG' : 'KALAH';
   else pill.textContent = `Ronde ${S.round} — ${S.phase === 'player' ? 'Giliran Anda' : 'Giliran Musuh'}`;
   renderActions();
   renderLog();
+  updateTargetPanel();
+}
+
+// Panel info target (kiri atas): unit yang di-hover, atau target pertama, atau unit terpilih.
+function updateTargetPanel() {
+  const p = $('target-panel'); if (!p) return;
+  let u = hoveredUnit ? S.units[hoveredUnit] : null;
+  if (!u && pendingAction && selected) {
+    const t = legalTargets(S, selected, pendingAction)[0];
+    if (t) u = S.units[t];
+  }
+  if (!u && selected) u = S.units[selected];
+  if (!u) { p.innerHTML = `<div class="tp-name">Legend of Navagraha</div><div class="tp-sub">Arahkan kursor / ketuk unit untuk melihat info.</div>`; return; }
+  const pct = Math.max(0, Math.round(u.hp / u.maxHp * 100));
+  const pos = ['Depan', 'Tengah', 'Belakang'][u.row] || '';
+  p.innerHTML = `<div class="tp-name">${u.name}</div>` +
+    `<div class="tp-sub">${u.side === 'E' ? 'Musuh' : 'Party Anda'} · ${u.cls} · Baris ${pos.toLowerCase()}${u.skill ? ' · Skill: ' + u.skill.name : ''}</div>` +
+    `<div class="tp-bar"><div class="tp-fill${u.side === 'P' ? ' ally' : ''}" style="width:${pct}%"></div></div>` +
+    `<div class="tp-hp">HP ${u.hp} / ${u.maxHp} · AP ${u.ap}</div>`;
 }
 
 function renderActions() {
   const box = $('actions');
-  if (S.winner) { box.innerHTML = `<div class="hint">Battle selesai.</div>`; return; }
-  if (S.phase !== 'player' || busy) { box.innerHTML = `<div class="hint">${busy ? 'Menjalankan aksi…' : 'Musuh sedang bergerak…'}</div>`; return; }
+  if (S.winner) { cancelAutoEnd(); box.innerHTML = `<div class="hint">Battle selesai.</div>`; return; }
+  if (S.phase !== 'player' || busy) { cancelAutoEnd(); box.innerHTML = `<div class="hint">${busy ? 'Menjalankan aksi…' : 'Musuh sedang bergerak…'}</div>`; return; }
   if (!selected) {
-    const ready = S.acting.filter(id => !S.acted[id] && S.units[id].alive);
-    box.innerHTML = `<div class="hint">Pilih unit yang ber-ring emas (${ready.length} unit siap bertindak ronde ini).</div>`;
+    box.innerHTML = `<div class="hint">Tidak ada unit yang siap bertindak.<br><span id="auto-end-note">Fase berakhir otomatis dalam 3 detik…</span></div>`;
+    maybeAutoEnd();
     return;
   }
+  cancelAutoEnd();
   const u = S.units[selected];
-  let h = `<div class="hint"><b>${u.name}</b> — ${u.cls} · AP ${u.ap}</div>`;
-  h += `<button class="abtn ${pendingAction === 'attack' ? 'primary' : ''}" data-act="attack">Serang<small>Target tunggal · pola: ${u.type === 'melee' ? 'hanya baris terdepan musuh' : 'semua baris'}</small></button>`;
-  if (u.skill) h += `<button class="abtn ${pendingAction === 'skill' ? 'primary' : ''}" data-act="skill">${u.skill.name}<small>${u.skill.pattern === 'heal' ? 'Menyembuhkan kawan' : 'Pola: ' + u.skill.pattern + ' · kekuatan ' + u.skill.mult + '×'}</small></button>`;
-  h += `<button class="abtn" data-act="guard">Bertahan<small>Damage yang diterima fase musuh berikutnya separuh</small></button>`;
+  let h = `<div class="ahead"><b>${u.name}</b><span>${u.cls} · AP ${u.ap}</span></div><div class="row-btns">`;
+  h += `<button class="abtn ${pendingAction === 'attack' ? 'primary' : ''}" data-act="attack">⚔ Serang<small>${u.type === 'melee' ? 'Hanya baris terdepan musuh' : 'Semua baris'}</small></button>`;
+  if (u.skill) h += `<button class="abtn ${pendingAction === 'skill' ? 'primary' : ''}" data-act="skill">✦ ${u.skill.name}<small>${u.skill.pattern === 'heal' ? 'Menyembuhkan kawan' : 'Pola ' + u.skill.pattern + ' · ' + u.skill.mult + '×'}</small></button>`;
+  h += `<button class="abtn" data-act="guard">🛡 Bertahan<small>Damage berikutnya separuh</small></button>`;
+  h += `<button class="abtn" disabled>🎒 Item<small>Segera hadir</small></button></div>`;
   box.innerHTML = h;
-  box.querySelectorAll('.abtn').forEach(b => b.onclick = () => chooseAction(b.dataset.act));
+  box.querySelectorAll('.abtn[data-act]').forEach(b => b.onclick = () => chooseAction(b.dataset.act));
 }
 
 function renderLog() {
-  $('log').innerHTML = S.log.slice(-40).map(l => `<div>${l}</div>`).join('');
-  $('log').scrollTop = $('log').scrollHeight;
+  $('log').innerHTML = S.log.slice(-6).map(l => `<div>${l}</div>`).join('');
 }
 
 function onCellClick(unitId) {
@@ -662,8 +764,19 @@ function onCellClick(unitId) {
     return;
   }
   if (S.phase === 'player' && u.side === 'P' && canAct(S, unitId)) {
-    selected = unitId; pendingAction = null; render();
+    selected = unitId; pendingAction = 'attack'; AudioSys.sfx.select(); render();
   }
+}
+
+// Pilih otomatis unit pertama yang bisa bertindak, dengan aksi bawaan Serang:
+// pemain tidak perlu klik unit dulu. Tidak terkunci — klik unit lain yang
+// ber-ring emas untuk berpindah; panel melayang untuk skill/bertahan.
+function autoSelect() {
+  if (autoMode || busy || !S || S.winner || S.phase !== 'player') return;
+  const next = S.acting.find(id => !S.acted[id] && S.units[id].alive && canAct(S, id));
+  selected = next || null;
+  pendingAction = next ? 'attack' : null;
+  render();
 }
 
 function chooseAction(act) {
@@ -684,6 +797,7 @@ function floatText(unitId, text, heal = false) {
 async function animateEvents(actorId, action, events) {
   const actorCell = $(cellId(S.units[actorId]));
   const actor = S.units[actorId];
+  if (action === 'guard') AudioSys.sfx.guard(); else AudioSys.sfx.swing();
   if (actorCell && action !== 'guard') {
     if (actor.kind === 'main') {
       heroFrame = 'atkSlash';
@@ -695,6 +809,7 @@ async function animateEvents(actorId, action, events) {
   await new Promise(r => setTimeout(r, 210));
   for (const ev of events) {
     if (ev.type === 'damage') {
+      AudioSys.sfx.hit();
       const c = $(cellId(S.units[ev.unit]));
       if (c) c.classList.add('hitflash');
       floatText(ev.unit, '-' + ev.amount);
@@ -703,8 +818,8 @@ async function animateEvents(actorId, action, events) {
         const el = c?.querySelector('.hero-art');
         if (el) Object.assign(el.style, heroBg('hurt', el));
       }
-    } else if (ev.type === 'heal') floatText(ev.unit, '+' + ev.amount, true);
-    else if (ev.type === 'death') floatText(ev.unit, 'TUMBANG');
+    } else if (ev.type === 'heal') { AudioSys.sfx.heal(); floatText(ev.unit, '+' + ev.amount, true); }
+    else if (ev.type === 'death') { AudioSys.sfx.death(); floatText(ev.unit, 'TUMBANG'); }
   }
   await new Promise(r => setTimeout(r, 480));
   if (actorCell) actorCell.classList.remove('lunge-p', 'lunge-e');
@@ -722,8 +837,8 @@ async function doAction(unitId, action, targetId) {
 
 function afterPhaseChange() {
   if (S.winner) return showEnd();
-  if (S.phase === 'enemy') runEnemyPhase();
-  else if (autoMode) runAutoPlayerPhase();
+  if (S.phase === 'enemy') { stopPhaseTimer(); runEnemyPhase(); }
+  else if (autoMode) { stopPhaseTimer(); runAutoPlayerPhase(); }
   else startPlayerTimer();
 }
 
@@ -744,7 +859,53 @@ async function runEnemyPhase() {
   afterPhaseChange();
 }
 
+function stopPhaseTimer() {
+  clearInterval(timerInt);
+  playerPhaseLive = false;
+  phaseExpired = false;
+  cancelAutoEnd();
+}
+
+// Bila tidak ada lagi unit yang bisa bertindak, fase pemain berakhir
+// OTOMATIS dalam 3 detik (permintaan Arjuna 2026-11-30) — pemain tidak
+// perlu menekan Akhiri Fase. Hitung mundur batal sendiri bila keadaan
+// berubah (aksi berjalan, fase berganti, battle selesai / dimulai ulang).
+let autoEndInt = null, autoEndDeadline = 0;
+function cancelAutoEnd() { if (autoEndInt) { clearInterval(autoEndInt); autoEndInt = null; } }
+function noUnitCanAct() {
+  return S && S.phase === 'player' && !S.winner &&
+    !S.acting.some(id => !S.acted[id] && S.units[id].alive && canAct(S, id));
+}
+function maybeAutoEnd() {
+  if (autoMode || busy || !noUnitCanAct()) { cancelAutoEnd(); return; }
+  if (autoEndInt) return;
+  autoEndDeadline = Date.now() + 3000;
+  autoEndInt = setInterval(() => {
+    if (autoMode || busy || !noUnitCanAct()) { cancelAutoEnd(); return; }
+    const left = Math.max(0, autoEndDeadline - Date.now());
+    const note = $('auto-end-note');
+    if (note) note.textContent = `Fase berakhir otomatis dalam ${Math.ceil(left / 1000)} detik…`;
+    if (left <= 0) { cancelAutoEnd(); endPlayerPhaseNow(); }
+  }, 200);
+}
+function endPlayerPhaseNow() {
+  if (busy || !S || S.winner || S.phase !== 'player') return;
+  cancelAutoEnd();
+  stopPhaseTimer();
+  endPhase(S); selected = null; pendingAction = null;
+  render(); afterPhaseChange();
+}
+
+// Timer fase bersifat GLOBAL untuk seluruh fase pemain: tenggat dipasang
+// SEKALI saat fase dimulai dan tidak pernah di-reset oleh aksi tiap
+// karakter. Aksi di tengah fase hanya menyegarkan pilihan unit otomatis.
+// Bila waktu habis di tengah animasi, sisa unit dimainkan otomatis begitu
+// animasi selesai (lewat phaseExpired yang dicek pemanggil berikutnya).
 function startPlayerTimer() {
+  autoSelect();
+  if (playerPhaseLive) return;
+  if (phaseExpired) { phaseExpired = false; runAutoPlayerPhase(); return; }
+  playerPhaseLive = true;
   clearInterval(timerInt);
   phaseDeadline = Date.now() + PHASE_SECONDS * 1000;
   timerInt = setInterval(() => {
@@ -754,12 +915,15 @@ function startPlayerTimer() {
     fill.classList.toggle('warn', left < 8000);
     if (left <= 0) {
       clearInterval(timerInt);
+      playerPhaseLive = false;
       if (S.phase === 'player' && !S.winner && !busy) runAutoPlayerPhase();
+      else if (S.phase === 'player' && !S.winner) phaseExpired = true;
     }
   }, 100);
 }
 
 async function runAutoPlayerPhase() {
+  stopPhaseTimer();
   busy = true; selected = null; pendingAction = null; render();
   let guard = 0;
   while (S.phase === 'player' && !S.winner && guard++ < 30) {
@@ -776,7 +940,8 @@ async function runAutoPlayerPhase() {
 }
 
 function showEnd() {
-  clearInterval(timerInt);
+  stopPhaseTimer();
+  if (S.winner === 'P') AudioSys.sfx.victory(); else AudioSys.sfx.defeat();
   $('ov-title').textContent = S.winner === 'P' ? 'MENANG!' : 'KALAH';
   $('ov-sub').textContent = S.winner === 'P'
     ? `Formasi musuh dihancurkan dalam ${S.round} ronde.`
@@ -784,9 +949,9 @@ function showEnd() {
   $('overlay').style.display = 'flex';
   window.__battleResult = S.winner;
   // Mode sematan (di dalam dunia Fase 1): kabari halaman induk hasilnya.
-  if (window.parent !== window) {
+  if (EMBEDDED) {
     $('btn-again').textContent = 'Kembali ke Dunia';
-    parent.postMessage({ type: 'battle-result', winner: S.winner, round: S.round }, '*');
+    embedPost({ type: 'battle-result', winner: S.winner, round: S.round, tier: battleTier, foes: Object.values(S.units).filter((u) => u.side === 'E').length });
   }
 }
 
@@ -795,27 +960,128 @@ $('btn-auto').onclick = () => {
   $('btn-auto').textContent = 'Auto: ' + (autoMode ? 'Nyala' : 'Mati');
   if (autoMode && S.phase === 'player' && !busy && !S.winner) runAutoPlayerPhase();
 };
-$('btn-end').onclick = () => {
-  if (busy || S.winner || S.phase !== 'player') return;
-  clearInterval(timerInt);
-  endPhase(S); selected = null; pendingAction = null;
-  render(); afterPhaseChange();
-};
+$('btn-end').onclick = () => endPlayerPhaseNow();
 $('btn-again').onclick = () => {
-  if (window.parent !== window) { parent.postMessage({ type: 'battle-return' }, '*'); return; }
+  if (EMBEDDED) { embedPost({ type: 'battle-return' }); return; }
   location.reload();
 };
 
+// ================= Audio prosedural (WebAudio, tanpa berkas audio) =================
+// Status bisu berbagi kunci localStorage dengan audio dunia: 'mmorpg-muted'.
+const AudioSys = (() => {
+  let ctx = null, master = null, bgmId = null, step = 0;
+  const isMuted = () => { try { return localStorage.getItem('mmorpg-muted') === '1'; } catch (e) { return false; } };
+  function ac() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.42; master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(f0, f1, dur, type, vol, when = 0) {
+    if (isMuted()) return; const c = ac(); if (!c) return;
+    const t = c.currentTime + when;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noiseBurst(dur, vol, freq, when = 0) {
+    if (isMuted()) return; const c = ac(); if (!c) return;
+    const t = c.currentTime + when;
+    const len = Math.max(1, (dur * c.sampleRate) | 0);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+    const g = c.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(master); src.start(t);
+  }
+  const sfx = {
+    select() { tone(620, 880, 0.07, 'triangle', 0.12); },
+    swing() { noiseBurst(0.16, 0.18, 900); },
+    hit() { tone(150, 55, 0.14, 'square', 0.18); noiseBurst(0.08, 0.14, 500); },
+    heal() { tone(520, null, 0.12, 'sine', 0.13); tone(780, null, 0.16, 'sine', 0.11, 0.09); },
+    guard() { tone(220, 180, 0.10, 'triangle', 0.13); },
+    death() { tone(300, 60, 0.35, 'sawtooth', 0.13); },
+    victory() { [523, 659, 784, 1046].forEach((f, i) => tone(f, null, 0.22, 'triangle', 0.15, i * 0.11)); },
+    defeat() { [392, 330, 262, 196].forEach((f, i) => tone(f, null, 0.26, 'triangle', 0.13, i * 0.13)); },
+  };
+  // BGM battle: bas berdenyut + melodi minor jarang, pola 16 langkah @150ms.
+  const BASS = [110, 0, 110, 0, 131, 0, 110, 0, 98, 0, 98, 0, 147, 0, 131, 0];
+  const LEAD = [440, 0, 0, 523, 0, 0, 392, 0, 0, 0, 330, 0, 349, 0, 0, 0];
+  function tick() {
+    if (isMuted()) { step++; return; }
+    const i = step % 16;
+    if (BASS[i]) tone(BASS[i], null, 0.16, 'triangle', 0.15);
+    if (LEAD[i]) tone(LEAD[i], null, 0.20, 'sine', 0.07);
+    if (i % 4 === 0) noiseBurst(0.03, 0.04, 3000);
+    step++;
+  }
+  function startBgm() { if (bgmId || !ac()) return; bgmId = setInterval(tick, 150); }
+  function stopBgm() { if (bgmId) { clearInterval(bgmId); bgmId = null; } }
+  return { sfx, startBgm, stopBgm, ac };
+})();
+window.__battleAudio = { start: () => { AudioSys.ac(); AudioSys.startBgm(); }, stop: () => AudioSys.stopBgm() };
+// Berkas battle mandiri / mode iframe: BGM mulai pada sentuhan pertama.
+// Mode sehalaman diatur oleh dunia lewat __battleAudio (dunia menghentikan
+// BGM-nya sendiri dan memulai BGM battle saat battle dibuka).
+window.addEventListener('pointerdown', () => { if (!window.__EMBEDDED_BATTLE__) { AudioSys.ac(); AudioSys.startBgm(); } });
+
+// Mode sematan: di dalam iframe dunia, ATAU ditanam sehalaman pada berkas
+// standalone (window.__EMBEDDED_BATTLE__) karena iframe srcdoc tidak dapat
+// dimuat oleh sebagian WebView HP. embedPost mengirim ke induk iframe, atau
+// ke jendela yang sama bila sehalaman (pendengar pesan induk menerimanya).
+const EMBEDDED = window.parent !== window || !!window.__EMBEDDED_BATTLE__;
+const embedPost = (msg) => {
+  try { (window.__EMBEDDED_BATTLE__ ? window : window.parent).postMessage(msg, '*'); } catch (e) {}
+};
+
 // Harness uji: buka ?auto=1 untuk battle AI vs AI sampai selesai.
-window.__startBattle = (seed = 7) => {
-  S = createBattle({ seed, variance: true });
+let battleTier = 'classic';
+window.__startBattle = (seed = 7, tier = null) => {
+  stopPhaseTimer();
+  battleTier = tier || 'classic';
+  $('overlay').style.display = 'none';
+  S = createBattle({ seed, variance: true, tier });
+  applyFormationOverride();
   heroFrame = 'IDLE';
   buildStage(); render(); startHeroIdle();
   if (autoMode) { $('btn-auto').textContent = 'Auto: Nyala'; runAutoPlayerPhase(); }
   else startPlayerTimer();
   window.__battle = S;
 };
+// Formasi kustom dari panel Formasi di dunia: {namaUnit:{row,col}} — posisi
+// ditukar antar unit pemain, tipe & statistik unit tidak berubah.
+function applyFormationOverride() {
+  try {
+    const raw = localStorage.getItem('mmorpg-formation');
+    if (!raw) return;
+    const map = JSON.parse(raw);
+    for (const u of Object.values(S.units)) {
+      if (u.side !== 'P') continue;
+      const f = map[u.name];
+      if (f && f.row >= 0 && f.row <= 2 && f.col >= 0 && f.col <= 2) { u.row = f.row; u.col = f.col; }
+    }
+  } catch (e) {}
+}
+
 window.__startBattle(7);
+// Mode sematan: kabari induk bahwa battle sudah hidup, lalu paksa hitung
+// ulang ukuran panggung sesaat setelah boot. Iframe yang dimuat selagi
+// induknya masih tersembunyi dapat terbaca berukuran 0 di WebView HP —
+// panggung ter-skala 0 dan yang terlihat hanya layar hitam.
+if (EMBEDDED) {
+  embedPost({ type: 'battle-ready' });
+  setTimeout(() => { try { applyOrientation(); } catch (e) {} }, 150);
+  setTimeout(() => { try { applyOrientation(); } catch (e) {} }, 700);
+}
 </script>
 </body>
 </html>
