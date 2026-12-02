@@ -216,8 +216,8 @@ if (typeof window.Buffer === 'undefined') {
 const ASSETS = {
   town: 'assets/town.webp',
   field: 'assets/field.webp',
-  atlas: '../../prototype/assets/hero-frames-atlas-v6.webp',
-  heroDir: 'assets/hero-dir-atlas.webp',
+  atlas: '../../prototype/assets/hero-frames-atlas-v8.webp',
+  heroDir: 'assets/hero-dir-atlas-v3.webp',
   treeA: 'assets/tree-a.webp',
   treeB: 'assets/tree-b.webp',
   avatar: 'assets/avatar.png',
@@ -644,14 +644,16 @@ class WorldScene extends Phaser.Scene {
         window.__bootlog.push('tex ' + key + ' ' + img.naturalWidth + 'x' + img.naturalHeight);
         if (key === 'hero') {
           const tex = this.textures.addImage('hero', img);
-          // Sel 448, 5 kolom — urutan sesuai hero-frames-v6.json (ID1-5, walk1-4, run1, run2, lompat, serang, dst.)
+          // Sel 448, 5 kolom — urutan sesuai hero-frames-v8.json (ID1-5, jalan 8 frame, cadangan, aksi battle)
           for (let idx = 0; idx < 19; idx++) {
             tex.add(String(idx), 0, (idx % 5) * 448, Math.floor(idx / 5) * 448, 448, 448);
           }
         } else if (key === 'heroDir') {
           const tex = this.textures.addImage('heroDir', img);
-          // Sel 448, 5 kolom x 2 baris — baris 0: belakang (idle, jalan 1-4), baris 1: samping (idle, jalan 1-4)
-          for (let idx = 0; idx < 10; idx++) {
+          // Sel 448, 5 kolom x 4 baris (atlas arah v3) — 0: idle belakang,
+          // 1-8: jalan belakang, 9: idle samping, 10-17: jalan samping.
+          const total = (img.naturalHeight / 448) * 5;
+          for (let idx = 0; idx < total; idx++) {
             tex.add(String(idx), 0, (idx % 5) * 448, Math.floor(idx / 5) * 448, 448, 448);
           }
         } else {
@@ -666,16 +668,17 @@ class WorldScene extends Phaser.Scene {
     window.__bootlog.push('startWorld');
     this.ready = true;
     const fr = (idxs) => idxs.map((i) => ({ key: 'hero', frame: String(i) }));
-    this.anims.create({ key: 'idle', frames: fr([0, 1, 2, 3, 4]), frameRate: 5, repeat: -1 });
+    // Idle diputar yoyo (maju-mundur mengikuti urutan jalur minimax di atlas)
+    // supaya napasnya mulus tanpa lompatan saat putaran mengulang.
+    this.anims.create({ key: 'idle', frames: fr([0, 1, 2, 3, 4]), frameRate: 5, repeat: -1, yoyo: true });
     // Laju jalan diselaraskan ke kecepatan gerak dunia: lebar langkah terukur
-    // ±156 px/siklus; pada 285 px/s siklus penuh = 0,55 dtk → 4 frame ≈ 7,5 fps.
-    // (Sebelumnya 9 fps: kaki melangkah setara 351 px/s → karakter terasa meluncur.)
-    this.anims.create({ key: 'walk', frames: fr([5, 6, 7, 8]), frameRate: 7.5, repeat: -1 });
+    // ±156 px/siklus; pada 285 px/s siklus penuh = 0,55 dtk → 8 frame ≈ 14 fps.
+    this.anims.create({ key: 'walk', frames: fr([5, 6, 7, 8, 9, 10, 11, 12]), frameRate: 14, repeat: -1 });
     const frd = (idxs) => idxs.map((i) => ({ key: 'heroDir', frame: String(i) }));
     this.anims.create({ key: 'idle-back', frames: frd([0]), frameRate: 5, repeat: -1 });
-    this.anims.create({ key: 'walk-back', frames: frd([1, 2, 3, 4]), frameRate: 7.5, repeat: -1 });
-    this.anims.create({ key: 'idle-side', frames: frd([5]), frameRate: 5, repeat: -1 });
-    this.anims.create({ key: 'walk-side', frames: frd([6, 7, 8, 9]), frameRate: 7.5, repeat: -1 });
+    this.anims.create({ key: 'walk-back', frames: frd([1, 2, 3, 4, 5, 6, 7, 8]), frameRate: 14, repeat: -1 });
+    this.anims.create({ key: 'idle-side', frames: frd([9]), frameRate: 5, repeat: -1 });
+    this.anims.create({ key: 'walk-side', frames: frd([10, 11, 12, 13, 14, 15, 16, 17]), frameRate: 14, repeat: -1 });
 
     // Bayangan kontak: menambatkan karakter ke tanah peta (tanpa ini ia melayang).
     this.playerShadow = this.add.ellipse(0, 0, 44, 12, 0x14200e, 0.34);
@@ -693,7 +696,7 @@ class WorldScene extends Phaser.Scene {
     this.player.play('idle');
 
     this.cursors = this.input.keyboard.createCursorKeys();
-    this.keys = this.input.keyboard.addKeys('W,A,S,D');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,P');
     this.colliders = this.physics.add.staticGroup();
     this.remotes = new Map();
     // Tekstur koin monster digambar prosedural (lingkaran berwarna + cincin emas).
@@ -746,6 +749,11 @@ class WorldScene extends Phaser.Scene {
     this.netTimer = 0;
 
     this.cameras.main.setRoundPixels(true);
+    // Eksperimen pixel-snap ala UNDERSHINE: kamera & objek dirender pada grid piksel
+    // utuh (anti shimmer), lalu kanvas jadi DIGESER sebesar sisa sub-piksel kamera
+    // (applyPixelSlide) supaya gerak tetap halus. Toggle: tombol P / __world.pixelSnap().
+    this.snapOn = true;
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.applyPixelSlide, this);
     this.loadMap('town', MAPS.town.spawn);
     $('loading').style.display = 'none';
     connectNet(this);
@@ -768,6 +776,8 @@ class WorldScene extends Phaser.Scene {
       treeDepth: (i) => (this.mapTrees && this.mapTrees[i] ? this.mapTrees[i].depth : null),
       playerDepth: () => this.player.depth,
       inBattle: () => battleOpen,
+      pixelSnap: (on) => { if (typeof on === 'boolean') this.setPixelSnap(on); return this.snapOn; },
+      snapInfo: () => { const cam = this.cameras.main; return { on: this.snapOn, scrollX: +cam.scrollX.toFixed(2), scrollY: +cam.scrollY.toFixed(2), transform: this.game.canvas ? this.game.canvas.style.transform : '' }; },
     };
   }
 
@@ -831,7 +841,7 @@ class WorldScene extends Phaser.Scene {
     // Zoom 1,5x: area terlihat ±707x440 px dunia — dunia terasa dekat di layar
     // kecil walau karakter kini lebih kecil terhadap dunia (permintaan Arjuna).
     this.cameras.main.setZoom(1.5);
-    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
+    // Kamera TIDAK memakai startFollow: lihat resetCameraFollow (pola pixel-snap).
     this.player.setPosition(spawnFrac[0] * def.w, spawnFrac[1] * def.h);
     this.player.setVelocity(0, 0);
     this.grassRects = def.grass.map(([fx, fy, fw, fh]) =>
@@ -841,6 +851,7 @@ class WorldScene extends Phaser.Scene {
     this.portalArmed = false; // harus keluar zona dulu sebelum portal aktif
     this.safeWalk = 220;
     this.lastX = this.player.x; this.lastY = this.player.y;
+    this.resetCameraFollow(def);
     // Pagar batas area: gambar ruas demi ruas tepat di garis collider-nya.
     if (this.mapFences) { for (const f of this.mapFences) f.destroy(); }
     this.mapFences = [];
@@ -966,6 +977,51 @@ class WorldScene extends Phaser.Scene {
     if (!spr.anims.currentAnim || spr.anims.currentAnim.key !== anim) spr.play(anim);
   }
 
+  setPixelSnap(on) {
+    this.snapOn = !!on;
+    const cam = this.cameras.main;
+    cam.setRoundPixels(this.snapOn);
+    if (this.snapOn) {
+      cam.stopFollow();
+      const hw = 530 / cam.zoom, hh = 330 / cam.zoom;
+      this.camFX = cam.scrollX + hw; this.camFY = cam.scrollY + hh;
+    } else {
+      cam.startFollow(this.player, false, 0.12, 0.12);
+      if (this.game.canvas) this.game.canvas.style.transform = '';
+    }
+    toast(this.snapOn ? 'Pixel-snap AKTIF — kamera grid utuh + geser sub-piksel' : 'Pixel-snap MATI — kamera bebas (perbandingan)');
+  }
+
+  // Pasang kamera untuk peta yang baru dimuat. Mode snap: ikatan manual — posisi
+  // kamera fraksional disimpan di camFX/camFY dan langsung menempel ke pemain
+  // (tanpa sapuan lerp menyeberangi peta). Mode bebas: follow Phaser biasa.
+  resetCameraFollow(def) {
+    const cam = this.cameras.main;
+    if (this.snapOn) {
+      cam.stopFollow();
+      const hw = 530 / cam.zoom, hh = 330 / cam.zoom;
+      this.camFX = Phaser.Math.Clamp(this.player.x, hw, Math.max(hw, def.w - hw));
+      this.camFY = Phaser.Math.Clamp(this.player.y, hh, Math.max(hh, def.h - hh));
+      cam.setScroll(Math.round(this.camFX - hw), Math.round(this.camFY - hh));
+    } else {
+      cam.startFollow(this.player, false, 0.12, 0.12);
+    }
+  }
+
+  // Geser kanvas jadi sebesar sisa sub-piksel kamera (pola UNDERSHINE): konten yang
+  // dirender pada scroll bulat dikembalikan ke posisi fraksional sebenarnya lewat
+  // translasi murni gambar akhir — tepi tidak pernah memilih piksel baru.
+  applyPixelSlide() {
+    const cam = this.cameras.main, cv = this.game.canvas;
+    if (!cv) return;
+    if (!this.snapOn || this.camFX === undefined) { if (cv.style.transform) cv.style.transform = ''; return; }
+    const hw = 530 / cam.zoom, hh = 330 / cam.zoom;
+    const fx = this.camFX - (cam.scrollX + hw);
+    const fy = this.camFY - (cam.scrollY + hh);
+    const fit = (cv.clientWidth || 1060) / 1060;
+    cv.style.transform = `translate(${(-fx * cam.zoom * fit).toFixed(2)}px, ${(-fy * cam.zoom * fit).toFixed(2)}px)`;
+  }
+
   update(time, delta) {
     // create() versi async: update() dipanggil Phaser sebelum startWorld selesai —
     // tanpa penjaga ini ia melempar error dan membunuh loop RAF secara permanen.
@@ -977,6 +1033,7 @@ class WorldScene extends Phaser.Scene {
     // --- Input gerak ---
     let vx = 0, vy = 0;
     const k = this.keys, c = this.cursors;
+    if (Phaser.Input.Keyboard.JustDown(k.P)) this.setPixelSnap(!this.snapOn);
     if (k.A.isDown || c.left.isDown) vx -= 1;
     if (k.D.isDown || c.right.isDown) vx += 1;
     if (k.W.isDown || c.up.isDown) vy -= 1;
@@ -996,6 +1053,18 @@ class WorldScene extends Phaser.Scene {
     } else {
       p.setVelocity(0, 0);
       this.poseFor(p, false);
+    }
+    // Kamera manual saat pixel-snap aktif: kejar posisi pemain yang dibatasi tepi
+    // peta dengan lerp yang sama seperti follow lama (0,12), simpan fraksinya,
+    // berikan scroll BULAT ke renderer. Sisanya digeser oleh applyPixelSlide.
+    if (this.snapOn && this.camFX !== undefined) {
+      const cam = this.cameras.main, def = this.mapDef;
+      const hw = 530 / cam.zoom, hh = 330 / cam.zoom;
+      const tx = Phaser.Math.Clamp(p.x, hw, Math.max(hw, def.w - hw));
+      const ty = Phaser.Math.Clamp(p.y, hh, Math.max(hh, def.h - hh));
+      this.camFX += (tx - this.camFX) * 0.12;
+      this.camFY += (ty - this.camFY) * 0.12;
+      cam.setScroll(Math.round(this.camFX - hw), Math.round(this.camFY - hh));
     }
     // Kedalaman dihitung dari GARIS KAKI (pusat sprite + 46 px), bukan pusat
     // badan — kalau dari pusat, pohon menutupi badan pemain yang kakinya sudah
@@ -1127,6 +1196,7 @@ function bootGame(useTimeoutLoop) {
     backgroundColor: '#10131a',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 1060, height: 660 },
     physics: { default: 'arcade', arcade: { debug: false } },
+    render: { roundPixels: true },
     fps: useTimeoutLoop ? { target: 60, forceSetTimeOut: true } : undefined,
     scene: WorldScene,
   });

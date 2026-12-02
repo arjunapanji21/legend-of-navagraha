@@ -21,8 +21,8 @@ const battleUi = readFileSync(proto + '/battle-ui.html', 'utf8');
 if (!battleUi.includes('/*__ENGINE__*/')) throw new Error('Penanda /*__ENGINE__*/ tidak ditemukan');
 const battleIndex = battleUi.replace('/*__ENGINE__*/', () => engine);
 writeFileSync(proto + '/index.html', battleIndex);
-const atlasUri = dataUri(proto + '/assets/hero-frames-atlas-v6.webp');
-const battleStandalone = battleIndex.replaceAll('assets/hero-frames-atlas-v6.webp', () => atlasUri);
+const atlasUri = dataUri(proto + '/assets/hero-frames-atlas-v8.webp');
+const battleStandalone = battleIndex.replaceAll('assets/hero-frames-atlas-v8.webp', () => atlasUri);
 if (battleStandalone === battleIndex) throw new Error('URL atlas battle tidak ditemukan');
 writeFileSync(proto + '/battle-fase0-standalone.html', battleStandalone);
 console.log('battle standalone:', battleStandalone.length, 'byte');
@@ -91,7 +91,7 @@ const assetsBlock = `const ASSETS = {
   town: ${jsStr(dataUri(client + '/assets/town-s.webp'))},
   field: ${jsStr(dataUri(client + '/assets/field-s.webp'))},
   atlas: ${jsStr(atlasUri)},
-  heroDir: ${jsStr(dataUri(client + '/assets/hero-dir-atlas.webp'))},
+  heroDir: ${jsStr(dataUri(client + '/assets/hero-dir-atlas-v3.webp'))},
   treeA: ${jsStr(dataUri(client + '/assets/tree-a.webp'))},
   treeB: ${jsStr(dataUri(client + '/assets/tree-b.webp'))},
   avatar: ${jsStr(dataUri(client + '/assets/avatar.png'))},

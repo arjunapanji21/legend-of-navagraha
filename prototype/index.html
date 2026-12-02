@@ -518,7 +518,7 @@ function chooseAiAction(state, unitId) {
 
 
 // ================= UI — arena perspektif ala Atlantica =================
-const ATLAS_URL = 'assets/hero-frames-atlas-v6.webp';
+const ATLAS_URL = 'assets/hero-frames-atlas-v8.webp';
 const FRAMES = { ID1:[0,0], ID2:[1,0], ID3:[2,0], ID4:[3,0], ID5:[4,0],
                  atkReady:[4,2], atkSlash:[0,3], hurt:[1,3], defeated:[2,3], victory:[3,3] };
 const CELL = 448;
@@ -800,8 +800,12 @@ async function animateEvents(actorId, action, events) {
   if (action === 'guard') AudioSys.sfx.guard(); else AudioSys.sfx.swing();
   if (actorCell && action !== 'guard') {
     if (actor.kind === 'main') {
-      heroFrame = 'atkSlash';
+      // Antisipasi: pose ancang-ancang sesaat, baru tebasan bersama lunge.
       const el = actorCell.querySelector('.hero-art');
+      heroFrame = 'atkReady';
+      if (el) Object.assign(el.style, heroBg('atkReady', el));
+      await new Promise(r => setTimeout(r, 130));
+      heroFrame = 'atkSlash';
       if (el) Object.assign(el.style, heroBg('atkSlash', el));
     }
     actorCell.classList.add(actor.side === 'P' ? 'lunge-p' : 'lunge-e');
