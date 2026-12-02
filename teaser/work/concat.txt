@@ -1,0 +1,7 @@
+file '/home/hatch/workspace/game-mmorpg-turnbase/teaser/work/seg-stars.mp4'
+file '/home/hatch/workspace/game-mmorpg-turnbase/teaser/work/seg-eclipse.mp4'
+file '/home/hatch/workspace/game-mmorpg-turnbase/teaser/work/seg-monster.mp4'
+file '/home/hatch/workspace/game-mmorpg-turnbase/teaser/work/seg-hero.mp4'
+file '/home/hatch/workspace/game-mmorpg-turnbase/teaser/work/seg-battle.mp4'
+file '/home/hatch/workspace/game-mmorpg-turnbase/teaser/work/seg-town.mp4'
+file '/home/hatch/workspace/game-mmorpg-turnbase/teaser/work/seg-endcard.mp4'
