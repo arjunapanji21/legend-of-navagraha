@@ -502,7 +502,13 @@ function closeBattle() {
   battleOpen = false;
   if (respawnPending) {
     respawnPending = false;
-    if (window.__worldScene) window.__worldScene.loadMap('town', MAPS.town.spawn);
+    const sc = window.__worldScene;
+    if (sc) {
+      // Room per map: terbangun di town berarti pindah room field -> town
+      // (entry 'spawn'), bukan sekadar ganti gambar map di client.
+      if (room && sc.mapName !== 'town') transferToMap(sc, 'town', 'spawn', MAPS.town.spawn);
+      else sc.loadMap('town', MAPS.town.spawn);
+    }
     toast('Party musnah — Anda terbangun di Kota Awal. (+10 EXP)', 3400);
   }
   if (window.__worldScene) window.__worldScene.onBattleClosed();
@@ -727,7 +733,7 @@ class WorldScene extends Phaser.Scene {
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,P,SHIFT');
-    this.faceDir = 0; this.intentSeq = 0; this.pendingIntents = []; this.lastAck = 0; this.currentIntent = { dx: 0, dy: 0, dir: 0, anim: 'idle' };
+    this.faceDir = 0; this.intentSeq = 0; this.pendingIntents = []; this.lastAck = 0; this.transferring = false; this.currentIntent = { dx: 0, dy: 0, dir: 0, anim: 'idle' };
     this.colliders = this.physics.add.staticGroup();
     this.remotes = new Map();
     // Tekstur koin monster digambar prosedural (lingkaran berwarna + cincin emas).
@@ -796,7 +802,9 @@ class WorldScene extends Phaser.Scene {
       pos: () => ({ x: Math.round(this.player.x), y: Math.round(this.player.y) }),
       exp: () => save.exp,
       teleport: (fx, fy) => { this.player.setPosition(fx * this.mapW, fy * this.mapH); },
-      gotoMap: (name) => this.loadMap(name, MAPS[name].spawn),
+      gotoMap: (name) => (room && name !== this.mapName ? transferToMap(this, name, 'portal', MAPS[name].spawn) : this.loadMap(name, MAPS[name].spawn)),
+      room: () => (room ? { name: room.name, roomId: room.roomId, sessionId: room.sessionId, map: netMap } : null),
+      transferring: () => !!this.transferring,
       forceEncounter: () => { nextBattleTier = 'normal'; this.triggerEncounter(); },
       facing: () => ({ face: this.player.getData('face'), tex: this.player.texture.key, anim: this.player.anims.currentAnim ? this.player.anims.currentAnim.key : null, flip: this.player.flipX }),
       dir: () => this.faceDir,
@@ -1062,6 +1070,7 @@ class WorldScene extends Phaser.Scene {
     if (!this.ready) return;
     const p = this.player;
     if (battleOpen) { p.setVelocity(0, 0); return; }
+    if (this.transferring) { p.setVelocity(0, 0); this.poseFor(p, false); return; }
     if (window.__formasiOpen) { p.setVelocity(0, 0); this.poseFor(p, false); return; }
 
     // --- Input gerak ---
@@ -1120,19 +1129,24 @@ class WorldScene extends Phaser.Scene {
     this.playerShadow.setPosition(p.x + 2, p.y + 46);
     this.playerShadow.setDepth(p.y + 45);
 
-    // --- Portal ---
+    // --- Portal (room per map) ---
+    // Online: keluar room map ini, masuk room map tujuan (entry 'portal').
+    // Solo (tanpa server): cukup ganti map lokal seperti sebelumnya.
     const inPortal = this.portalRect.contains(p.x, p.y);
     if (!inPortal) this.portalArmed = true;
     else if (this.portalArmed) {
       this.portalArmed = false;
       const dest = this.mapDef.portal;
-      if (room) room.send('changeMap', { to: dest.to });
       if (window.__worldAudio) window.__worldAudio.sfx.portal();
-      this.cameras.main.fadeOut(220, 0, 0, 0);
-      this.time.delayedCall(240, async () => {
-        await this.loadMap(dest.to, dest.spawn);
-        this.cameras.main.fadeIn(220, 0, 0, 0);
-      });
+      if (room) {
+        transferToMap(this, dest.to, 'portal', dest.spawn);
+      } else {
+        this.cameras.main.fadeOut(220, 0, 0, 0);
+        this.time.delayedCall(240, async () => {
+          await this.loadMap(dest.to, dest.spawn);
+          this.cameras.main.fadeIn(220, 0, 0, 0);
+        });
+      }
       return;
     }
 
@@ -1193,17 +1207,15 @@ class WorldScene extends Phaser.Scene {
         else if (err > 2) p.setPosition(p.x + (px - p.x) * 0.2, p.y + (py - p.y) * 0.2);
       }
     }
-    // Interpolasi pemain lain
-    if (room) {
+    // Interpolasi pemain lain. Room per map: semua pemain di room ini berada
+    // di map yang sama dengan kita — pemain map lain tidak pernah diterima.
+    if (room && !this.transferring) {
       room.state.players.forEach((rp, id) => {
         if (id === room.sessionId) return;
         const spr = this.remotes.get(id);
         if (!spr) return;
-        const vis = rp.map === this.mapName;
-        spr.setVisible(vis);
         const rsh = spr.getData('shadow');
-        if (rsh) rsh.setVisible(vis);
-        if (vis) {
+        {
           // Interpolasi menuju posisi server; dir/anim dari state server.
           const rdx = rp.x - spr.x, rdy = rp.y - spr.y;
           const rMoving = rp.anim ? rp.anim !== 'idle' : Math.hypot(rdx, rdy) > 1.2;
@@ -1212,7 +1224,7 @@ class WorldScene extends Phaser.Scene {
           else spr.setData('face', (rdir === 3 || rdir === 4 || rdir === 5) ? 'back' : 'front');
           if (Math.hypot(rdx, rdy) > 160) { spr.x = rp.x; spr.y = rp.y; }
           else { spr.x += rdx * 0.18; spr.y += rdy * 0.18; }
-          scene.poseFor(spr, rMoving);
+          this.poseFor(spr, rMoving);
           // Penampilan sebagai data: tint rambut/outfit + label Graha.
           const tint = rp.outfit === 'mannequin' ? 0xbfbfbf : (HAIR_TINTS[rp.hairColor] || 0xa9c9ff);
           if (spr.tintTopLeft !== tint) spr.setTint(tint);
@@ -1233,34 +1245,117 @@ class WorldScene extends Phaser.Scene {
   syncRemoteVisibility() { /* visibilitas diatur tiap frame di update() */ }
 }
 
-/* ===================== Jaringan (Colyseus, fallback solo) ===================== */
+/* ===================== Jaringan (Colyseus room per map, fallback solo) =====================
+   Aturan: 1 map open world = 1 room. Client join room bernama sama dengan
+   map-nya ('town' lalu 'field' lewat portal). Semua pemain semap ada di room
+   yang sama dan bisa bertemu; pemain map lain tidak pernah diterima client ini.
+   Pindah map = leave room asal + join room tujuan dengan entry 'portal';
+   nama + penampilan (APPEARANCE) dibawa lagi, posisi ditentukan server. */
 let room = null;
+let netClient = null;
+let netMap = null; // map room yang sedang diikuti (null = solo)
+const PLAYER_NAME = 'Arjuna';
+const joinOptions = (entry) => ({ name: PLAYER_NAME, entry, ...APPEARANCE });
+
+function addRemote(scene, thisRoom, rp, id) {
+  if (id === thisRoom.sessionId || scene.remotes.has(id)) return;
+  const rsh = scene.add.ellipse(rp.x + 2, rp.y + 46, 44, 12, 0x14200e, 0.34);
+  const spr = scene.add.sprite(rp.x, rp.y, 'hero', 0);
+  spr.setDisplaySize(100, 100);
+  spr.setTint(rp.outfit === 'mannequin' ? 0xbfbfbf : (HAIR_TINTS[rp.hairColor] || 0xa9c9ff));
+  spr.play('idle');
+  const label = scene.add.text(rp.x, rp.y - 64, rp.name, {
+    fontSize: '15px', color: '#dbeafe', fontFamily: 'Segoe UI, sans-serif',
+  }).setOrigin(0.5, 1).setDepth(rp.y + 47);
+  spr.setData('label', label);
+  spr.setData('shadow', rsh);
+  spr.setData('face', 'front');
+  scene.remotes.set(id, spr);
+}
+function removeRemote(scene, id) {
+  const spr = scene.remotes.get(id);
+  if (!spr) return;
+  const l = spr.getData('label'); if (l) l.destroy();
+  const sh = spr.getData('shadow'); if (sh) sh.destroy();
+  spr.destroy(); scene.remotes.delete(id);
+}
+function clearRemotes(scene) {
+  for (const id of [...scene.remotes.keys()]) removeRemote(scene, id);
+}
+// Tunggu state diri sendiri tiba dari server (posisi spawn otoritatif).
+async function waitForSelf(thisRoom, timeoutMs = 3000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    const me = thisRoom.state && thisRoom.state.players
+      ? thisRoom.state.players.get(thisRoom.sessionId) : null;
+    if (me) return me;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return null;
+}
+async function joinMapRoom(scene, map, entry) {
+  const thisRoom = await netClient.joinOrCreate(map, joinOptions(entry));
+  room = thisRoom; netMap = map;
+  thisRoom.state.players.onAdd((rp, id) => { if (room === thisRoom) addRemote(scene, thisRoom, rp, id); });
+  thisRoom.state.players.onRemove((rp, id) => { if (room === thisRoom) removeRemote(scene, id); });
+  // Pemain yang sudah ada sebelum callback terpasang tetap harus tampil.
+  thisRoom.state.players.forEach((rp, id) => addRemote(scene, thisRoom, rp, id));
+  thisRoom.onLeave(() => {
+    // Abaikan leave room lama saat transfer: room baru sudah menggantikannya.
+    if (room !== thisRoom) return;
+    room = null; netMap = null; clearRemotes(scene);
+    hudNet('Solo — koneksi server terputus', 'solo');
+  });
+  return thisRoom;
+}
 async function connectNet(scene) {
   try {
-    const client = new Colyseus.Client(SERVER_URL);
-    room = await client.joinOrCreate('world', { name: 'Arjuna', ...APPEARANCE });
-    hudNet('Online — server lokal terhubung', 'online');
-    room.state.players.onAdd((rp, id) => {
-      if (id === room.sessionId) return;
-      const rsh = scene.add.ellipse(rp.x + 2, rp.y + 46, 44, 12, 0x14200e, 0.34);
-      const spr = scene.add.sprite(rp.x, rp.y, 'hero', 0);
-      spr.setDisplaySize(100, 100); spr.setTint(rp.outfit === 'mannequin' ? 0xbfbfbf : (HAIR_TINTS[rp.hairColor] || 0xa9c9ff)); spr.play('idle');
-      const label = scene.add.text(rp.x, rp.y - 64, rp.name, {
-        fontSize: '15px', color: '#dbeafe', fontFamily: 'Segoe UI, sans-serif',
-      }).setOrigin(0.5, 1).setDepth(rp.y + 47);
-      spr.setData('label', label);
-      spr.setData('shadow', rsh);
-      spr.setData('face', 'front');
-      scene.remotes.set(id, spr);
-    });
-    room.state.players.onRemove((rp, id) => {
-      const spr = scene.remotes.get(id);
-      if (spr) { const l = spr.getData('label'); if (l) l.destroy(); const sh = spr.getData('shadow'); if (sh) sh.destroy(); spr.destroy(); scene.remotes.delete(id); }
-    });
-    room.onLeave(() => { room = null; hudNet('Solo — koneksi server terputus', 'solo'); });
+    netClient = new Colyseus.Client(SERVER_URL);
+    await joinMapRoom(scene, 'town', 'spawn');
+    hudNet('Online — Kota Awal', 'online');
   } catch (e) {
-    room = null;
+    room = null; netMap = null;
     hudNet('Solo — server lokal tidak aktif', 'solo');
+  }
+}
+// Transfer antar-map: leave room asal -> join room tujuan -> muat map tujuan
+// pada posisi spawn dari server. Selama transfer gerak dibekukan dan pemain
+// remote lama dibersihkan, lalu dibangun ulang dari room baru.
+async function transferToMap(scene, destMap, entry, fallbackSpawnFrac) {
+  if (scene.transferring) return;
+  if (!room || !netClient) { // solo: ganti map lokal saja
+    await scene.loadMap(destMap, fallbackSpawnFrac || MAPS[destMap].spawn);
+    return;
+  }
+  scene.transferring = true;
+  const originMap = netMap;
+  hudNet('Pindah ke ' + MAPS[destMap].label + '…', 'online');
+  scene.cameras.main.fadeOut(220, 0, 0, 0);
+  const oldRoom = room;
+  room = null; netMap = null; // cegah handler room lama menyentuh scene
+  clearRemotes(scene);
+  scene.intentSeq = 0; scene.pendingIntents = []; scene.lastAck = 0;
+  scene.netTimer = 0;
+  scene.currentIntent = { dx: 0, dy: 0, dir: scene.faceDir, anim: 'idle' };
+  try { await oldRoom.leave(); } catch (e) { /* sudah terputus: lanjut join */ }
+  try {
+    const thisRoom = await joinMapRoom(scene, destMap, entry || 'portal');
+    const me = await waitForSelf(thisRoom);
+    const def = MAPS[destMap];
+    const spawnFrac = me ? [me.x / def.w, me.y / def.h]
+      : (fallbackSpawnFrac || def.spawn);
+    if (me && Number.isInteger(me.dir)) scene.faceDir = me.dir;
+    await scene.loadMap(destMap, spawnFrac);
+    hudNet('Online — ' + def.label, 'online');
+  } catch (e) {
+    // Join tujuan gagal: jangan terjebak di map asal tanpa room. Lanjut solo
+    // di map tujuan; reconnect berikutnya akan join room map itu dari awal.
+    room = null; netMap = null; clearRemotes(scene);
+    await scene.loadMap(destMap, fallbackSpawnFrac || MAPS[destMap].spawn);
+    hudNet('Solo — gagal pindah dari ' + (MAPS[originMap] ? MAPS[originMap].label : originMap), 'solo');
+  } finally {
+    scene.transferring = false;
+    scene.cameras.main.fadeIn(220, 0, 0, 0);
   }
 }
 
