@@ -1,11 +1,11 @@
 {
   "name": "phase1-world-server",
   "version": "1.0.0",
-  "description": "Server Colyseus Fase 1 — room per map town+field (Tier 1: movement intent + sinkronisasi karakter)",
+  "description": "Server Colyseus Fase 1 — room per map town+field, map Tiled + collision bersama (Tier 1)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node ../shared/test-movement.mjs && node test-sync.mjs"
+    "test": "node ../shared/test-movement.mjs && node ../shared/test-collision.mjs && node test-sync.mjs"
   },
   "keywords": [],
   "author": "",

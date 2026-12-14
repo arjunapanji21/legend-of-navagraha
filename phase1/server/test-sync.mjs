@@ -7,6 +7,8 @@
 //       A kini SAMA dengan C. Lalu portal balik ke town di spawn portal town.
 //   (e) Anti-teleport: move {x,y,map} dan changeMap lama tidak memindahkan.
 //   (f) Join room asing ('world', map tidak dikenal) gagal bersih.
+//   (g) Collision Tiled di server: intent utara dari spawn town berhenti
+//       di selatan air mancur (tidak menembus), gerak plaza terbuka jalan.
 // Jalankan saat server menyala: node phase1/server/test-sync.mjs
 // URL server bisa diganti: NAV_SERVER_URL=ws://localhost:2567
 import { createRequire } from 'module';
@@ -83,9 +85,27 @@ check('(e) anti-teleport: move {x,y,map} + changeMap diabaikan',
   a && a.x === 1024 && a.y === 714 && a.map === 'town',
   a && JSON.stringify({ x: a.x, y: a.y, map: a.map }));
 
-// (c) Intent movement di dalam room town.
+// (g) Collision server dari map Tiled yang sama dengan client: A jalan ke
+// utara dari spawn (1024,714) menuju air mancur (footprint y496..560) —
+// harus berhenti di selatannya, tidak menembus. Lalu kembali ke selatan
+// melintasi plaza terbuka.
 let seq = 0;
 const sendIntent = (room, dx, dy, run) => room.send('intent', { seq: ++seq, dx, dy, run: !!run });
+for (let i = 0; i < 16; i++) { sendIntent(roomA, 0, -1, false); await sleep(100); }
+a = find(roomB, roomA.sessionId);
+console.log('B melihat A sesudah intent utara ke air mancur:', a && JSON.stringify({ x: a.x, y: a.y, dir: a.dir, anim: a.anim }));
+check('(g) A berhenti di selatan air mancur, tidak menembus',
+  a && a.x === 1024 && a.y > 560 && a.y < 590 && a.dir === 4,
+  a && JSON.stringify({ x: a.x, y: a.y, dir: a.dir }));
+for (let i = 0; i < 8; i++) { sendIntent(roomA, 0, 1, false); await sleep(100); }
+sendIntent(roomA, 0, 0, false);
+await sleep(300);
+a = find(roomB, roomA.sessionId);
+check('(g) gerak plaza terbuka ke selatan tetap jalan',
+  a && a.x === 1024 && a.y > 660 && a.y < 780,
+  a && JSON.stringify({ x: a.x, y: a.y }));
+
+// (c) Intent movement di dalam room town.
 for (let i = 0; i < 6; i++) { sendIntent(roomA, 1, 0, false); await sleep(100); }
 a = find(roomB, roomA.sessionId);
 console.log('B melihat A sesudah intent E:', a && JSON.stringify({ x: a.x, y: a.y, dir: a.dir, anim: a.anim, ack: a.ack }));

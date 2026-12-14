@@ -45,12 +45,37 @@
 // Chat global/party/guild lintas map BELUM ada (pekerjaan berikutnya, jalur
 // terpisah dari room map). EXP/drop/damage tetap fase berikutnya.
 //
+// TILED + COLLISION: map adalah sumber kebenaran tunggal di
+// phase1/client/maps/<map>.json (tile 32px, layer ground visual + layer
+// objects untuk prop/blocked/portal/spawn/encounter). Server memuat file
+// JSON yang SAMA dengan client (../client/maps/) dan memakai logika murni
+// phase1/shared/collision.js — tidak ada data collision duplikat. Intent
+// disimulasikan dengan stepWithCollision (per sumbu + substep anti-tunneling,
+// footprint pemain halfW=11 halfH=7 di titik pangkal/kaki), jadi pemain
+// tidak bisa menembus rumah/air mancur/pohon/air/tepi map, dan prediksi
+// client yang memakai logika sama akan cocok dengan server.
+//
 // Jalankan: npm install lalu node index.js (port 2567, atau PORT=xxxx)
+const fs = require('fs');
+const path = require('path');
 const http = require('http');
 const { Server, Room } = require('colyseus');
 const { WebSocketTransport } = require('@colyseus/ws-transport');
 const { Schema, MapSchema, defineTypes } = require('@colyseus/schema');
 const M = require('../shared/movement.js');
+const C = require('../shared/collision.js');
+
+// Muat map Tiled yang sama persis dengan yang dirender client. Gagal muat =
+// gagal boot dengan pesan jelas, bukan server jalan tanpa collision.
+const MAP_DATA = {};
+for (const map of M.MAPS) {
+  const file = path.join(__dirname, '..', 'client', 'maps', map + '.json');
+  MAP_DATA[map] = C.parseMap(JSON.parse(fs.readFileSync(file, 'utf8')), map);
+  if (MAP_DATA[map].pixelW !== M.BOUNDS[map].w || MAP_DATA[map].pixelH !== M.BOUNDS[map].h) {
+    throw new Error('map ' + map + ': ukuran Tiled ' + MAP_DATA[map].pixelW + 'x' + MAP_DATA[map].pixelH +
+      ' != BOUNDS movement ' + M.BOUNDS[map].w + 'x' + M.BOUNDS[map].h);
+  }
+}
 
 const MAX_CLIENTS_PER_MAP = 100;
 
@@ -86,6 +111,7 @@ class MapRoom extends Room {
   onCreate(options) {
     this.map = M.isValidMap(options && options.map) ? options.map : 'town';
     this.bounds = M.BOUNDS[this.map];
+    this.mapData = MAP_DATA[this.map];
     this.setState(new MapState(this.map));
     this.maxClients = MAX_CLIENTS_PER_MAP;
     this.autoDispose = false; // room map hidup terus; identitasnya stabil
@@ -117,7 +143,8 @@ class MapRoom extends Room {
       this.state.players.forEach((p, sessionId) => {
         const intent = this.intents.get(sessionId);
         if (!intent) return;
-        const next = M.stepPosition(p, intent, dt, this.bounds);
+        const next = C.stepWithCollision(this.mapData, p, intent.dx, intent.dy,
+          M.speedForAnim(intent.anim), dt);
         p.x = next.x;
         p.y = next.y;
         p.dir = intent.dir;
@@ -167,4 +194,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { MapRoom, Player, MapState, defineMapRooms, MAX_CLIENTS_PER_MAP };
+module.exports = { MapRoom, Player, MapState, defineMapRooms, MAX_CLIENTS_PER_MAP, MAP_DATA };
