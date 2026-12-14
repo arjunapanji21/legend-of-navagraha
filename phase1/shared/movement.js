@@ -1,4 +1,7 @@
 // Legend of Navagraha — Tier 1: logika gerak murni bersama (client + server + tes).
+// Room per map: 1 map open world = 1 room Colyseus bernama sama dengan map-nya
+// ('town' / 'field'). Semua pemain semap berbagi room yang sama dan bisa bertemu;
+// tidak ada sharding diam-diam. Portal = keluar room map asal, masuk room map tujuan.
 // Tanpa Phaser/Colyseus. Di browser: window.NavMovement. Di Node: require().
 // Arah mengikuti grid sheet 4x2: 0:S 1:SE 2:E 3:NE 4:N 5:NW 6:W 7:SW. Anchor (0.5, 0.85).
 (function (root, factory) {
@@ -126,10 +129,34 @@
     return { ...SPAWNS.town };
   }
 
+  // --- Room per map ---
+  const MAPS = Object.freeze(Object.keys(BOUNDS)); // ['town', 'field']
+  const isValidMap = (map) => MAPS.includes(map);
+  // Nama room Colyseus = nama map. Inilah yang menjamin pemain semap bertemu:
+  // joinOrCreate('town') selalu mendarat di room town yang sama (selama belum penuh).
+  const roomNameForMap = (map) => (isValidMap(map) ? map : null);
+  // Cara masuk map: 'spawn' (masuk pertama/respawn) atau 'portal' (dari map lain).
+  // Nilai lain apa pun dianggap 'spawn' — client tidak bisa mengarang titik masuk.
+  function sanitizeEntry(data) {
+    const d = data && typeof data === 'object' ? data : {};
+    if (d.entry === 'portal' || d.viaPortal === true) return 'portal';
+    return 'spawn';
+  }
+  function spawnForEntry(map, entry) {
+    return spawnForMap(map, entry === 'portal');
+  }
+  // Arah hadap saat tiba: keluar portal field (sisi barat) menghadap E,
+  // keluar portal town (sisi timur) menghadap W, spawn awal menghadap S.
+  function arrivalDir(map, entry) {
+    if (entry !== 'portal') return 0;
+    return map === 'field' ? 2 : 6;
+  }
+
   return {
     TICK_HZ, TICK_MS, WALK_SPEED, RUN_SPEED, BOUNDS, SPAWNS,
     DIR_NAMES, DIR_VECTORS, GRAHA, ANIMS, DEFAULT_APPEARANCE,
     clamp, dirFromVector, sanitizeSeq, sanitizeIntent, speedForAnim,
     stepPosition, sanitizeAppearance, sanitizeName, spawnForMap,
+    MAPS, isValidMap, roomNameForMap, sanitizeEntry, spawnForEntry, arrivalDir,
   };
 });

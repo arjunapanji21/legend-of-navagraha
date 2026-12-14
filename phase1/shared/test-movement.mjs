@@ -80,5 +80,21 @@ check('spawn town', M.spawnForMap('town').x === 1024 && M.spawnForMap('town').y 
 check('spawn field via portal', M.spawnForMap('field', true).x === 86);
 check('spawn town via portal', M.spawnForMap('town', true).x === 1833);
 
+// 8. Room per map: 1 map open world = 1 room bernama sama dengan map-nya
+check('MAPS = town+field', JSON.stringify(M.MAPS) === JSON.stringify(['town', 'field']));
+check('roomNameForMap town', M.roomNameForMap('town') === 'town');
+check('roomNameForMap field', M.roomNameForMap('field') === 'field');
+check('roomNameForMap asing -> null', M.roomNameForMap('dungeon-rahasia') === null && M.roomNameForMap('world') === null);
+check('isValidMap', M.isValidMap('town') && !M.isValidMap('world') && !M.isValidMap(null));
+check("entry 'portal' dipertahankan", M.sanitizeEntry({ entry: 'portal' }) === 'portal');
+check('viaPortal true -> portal', M.sanitizeEntry({ viaPortal: true }) === 'portal');
+check('entry asing -> spawn', M.sanitizeEntry({ entry: 'teleport' }) === 'spawn' && M.sanitizeEntry(null) === 'spawn');
+check('spawn town awal', M.spawnForEntry('town', 'spawn').x === 1024 && M.spawnForEntry('town', 'spawn').y === 714);
+check('spawn town via portal', M.spawnForEntry('town', 'portal').x === 1833 && M.spawnForEntry('town', 'portal').y === 576);
+check('spawn field via portal', M.spawnForEntry('field', 'portal').x === 86 && M.spawnForEntry('field', 'portal').y === 531);
+check('arah tiba field via portal = E(2)', M.arrivalDir('field', 'portal') === 2);
+check('arah tiba town via portal = W(6)', M.arrivalDir('town', 'portal') === 6);
+check('arah spawn awal = S(0)', M.arrivalDir('town', 'spawn') === 0);
+
 console.log(`\n${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
