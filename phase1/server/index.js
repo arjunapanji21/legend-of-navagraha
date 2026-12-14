@@ -1,19 +1,49 @@
-// Server Fase 1 — Tier 1: movement intent + sinkronisasi karakter (Colyseus, room 'world').
+// Server Fase 1 — Tier 1: movement intent + sinkronisasi karakter + ROOM PER MAP.
+//
+// Aturan desain (keputusan Arjuna 2026-12-14): 1 map open world = 1 room.
+//   room 'town'  = SEMUA pemain di Kota Awal, satu room yang sama -> bisa bertemu,
+//                  trade, dan buka lapak.
+//   room 'field' = SEMUA pemain di Padang Rumput, satu room yang sama.
+// Pemain semap TIDAK PERNAH dipecah diam-diam ke room berbeda. Pemisahan yang
+// disengaja hanya untuk masa depan: dungeon instance per party dan battle room
+// per encounter (belum diimplementasikan di sini). Channel juga belum ada.
+//
+// KAPASITAS (jujur): tiap room map menampung maks MAX_CLIENTS_PER_MAP pemain.
+// Bila room town sudah penuh, joinOrCreate('town') dari Colyseus AKAN membuat
+// instance town kedua — pemain ke-101 dst. tidak akan melihat 100 pemain pertama.
+// Itu batas yang diketahui, bukan perilaku yang disembunyikan: solusinya kelak
+// antrean masuk atau channel yang terlihat jelas dan bisa dipilih pemain,
+// bukan sharding diam-diam. autoDispose=false menjaga room map tetap hidup
+// walau kosong, supaya identitas room map tidak berganti-ganti.
 //
 // Protokol:
-//   join options : { name, gender, outfit, hairStyle, hairColor, skinTone, graha }
-//                  (atau { name, appearance: {...} }) — disanitasi server.
+//   join room    : 'town' | 'field' (nama room = nama map). Room lain tidak ada;
+//                  joinOrCreate('world') / map asing akan gagal dari matchmaker.
+//   join options : { name, entry: 'spawn'|'portal', gender, outfit, hairStyle,
+//                    hairColor, skinTone, graha } (atau { name, entry,
+//                    appearance: {...} }) — semua disanitasi server. entry
+//                    'portal' = tiba lewat portal dari map lain; spawn dipilih
+//                    server (town awal 1024,714; keluar portal field 86,531;
+//                    keluar portal town 1833,576). Klaim map/posisi dari client
+//                    diabaikan: map pemain adalah map room-nya, titik.
 //   'intent'     : { seq, dx, dy, run } atau { seq, dir, anim }
 //                  Posisi absolut x/y/map SENGAJA diabaikan (anti-teleport).
 //                  Alias lama 'move' diterima dengan semantik intent yang sama.
-//   'changeMap'  : { to: 'town'|'field' } (alias 'portal') — spawn dipilih server.
-//   State Player : x, y, map, name, dir (0:S 1:SE 2:E 3:NE 4:N 5:NW 6:W 7:SW),
-//                  anim (idle|walk|run), gender, outfit, hairStyle, hairColor,
-//                  skinTone, graha (0..8), ack (seq intent terakhir yang sudah
-//                  masuk ke posisi server — untuk rekonsiliasi client).
-// Simulasi server 20 Hz, walk 190 px/dtk, run 285 px/dtk, diagonal dinormalisasi.
-// Room per-map adalah tier berikutnya; room tetap 'world'.
-// EXP/drop/damage tetap fase berikutnya — lihat REFERENSI-GAME.md.
+//   Portal       : TIDAK ada lagi pesan changeMap/portal di dalam room.
+//                  Pindah map = client keluar (leave) dari room map asal lalu
+//                  join room map tujuan dengan entry:'portal'. BREAKING CHANGE
+//                  dari Tier 1 movement: room 'world' dan pesan 'changeMap'
+//                  dihapus, karena alias apa pun yang mempertahankan populasi
+//                  campuran town+field akan melanggar aturan 1 map = 1 room.
+//   State        : { map, players } — map adalah map room ini.
+//   State Player : x, y, map (selalu = map room), name, dir (0:S 1:SE 2:E 3:NE
+//                  4:N 5:NW 6:W 7:SW), anim (idle|walk|run), gender, outfit,
+//                  hairStyle, hairColor, skinTone, graha (0..8), ack (seq intent
+//                  terakhir yang sudah masuk ke posisi server — rekonsiliasi).
+// Simulasi server 20 Hz per room map, walk 190 px/dtk, run 285 px/dtk,
+// diagonal dinormalisasi. Pemain di map lain tidak pernah dikirim ke client ini.
+// Chat global/party/guild lintas map BELUM ada (pekerjaan berikutnya, jalur
+// terpisah dari room map). EXP/drop/damage tetap fase berikutnya.
 //
 // Jalankan: npm install lalu node index.js (port 2567, atau PORT=xxxx)
 const http = require('http');
@@ -21,6 +51,8 @@ const { Server, Room } = require('colyseus');
 const { WebSocketTransport } = require('@colyseus/ws-transport');
 const { Schema, MapSchema, defineTypes } = require('@colyseus/schema');
 const M = require('../shared/movement.js');
+
+const MAX_CLIENTS_PER_MAP = 100;
 
 class Player extends Schema {}
 defineTypes(Player, {
@@ -39,21 +71,26 @@ defineTypes(Player, {
   ack: 'number',
 });
 
-class WorldState extends Schema {
-  constructor() {
+class MapState extends Schema {
+  constructor(map) {
     super();
+    this.map = map;
     this.players = new MapSchema();
   }
 }
-defineTypes(WorldState, { players: { map: Player } });
+defineTypes(MapState, { map: 'string', players: { map: Player } });
 
-const VALID_MAPS = new Set(Object.keys(M.BOUNDS));
-
-class WorldRoom extends Room {
-  onCreate() {
-    this.setState(new WorldState());
-    this.maxClients = 64;
+// Satu kelas untuk semua map open world; map-nya ditentukan server saat
+// define('town', MapRoom, { map: 'town' }), BUKAN dari klaim client.
+class MapRoom extends Room {
+  onCreate(options) {
+    this.map = M.isValidMap(options && options.map) ? options.map : 'town';
+    this.bounds = M.BOUNDS[this.map];
+    this.setState(new MapState(this.map));
+    this.maxClients = MAX_CLIENTS_PER_MAP;
+    this.autoDispose = false; // room map hidup terus; identitasnya stabil
     this.setPatchRate(M.TICK_MS);
+    this.setMetadata({ map: this.map, kind: 'open-world' });
     this.intents = new Map(); // sessionId -> intent tersanitasi terakhir
 
     const onIntent = (client, data) => {
@@ -68,27 +105,19 @@ class WorldRoom extends Room {
     };
     this.onMessage('intent', onIntent);
     this.onMessage('move', onIntent); // alias lama, semantik intent (bukan teleport)
+    // 'changeMap'/'portal' lama SENGAJA tidak melakukan apa-apa: pindah map
+    // adalah leave room ini + join room map tujuan (lihat protokol di atas).
+    // Handler kosong ini hanya agar client lama tidak membuat server error.
+    this.onMessage('changeMap', () => {});
+    this.onMessage('portal', () => {});
 
-    const onChangeMap = (client, data) => {
-      const p = this.state.players.get(client.sessionId);
-      if (!p || !data || !VALID_MAPS.has(data.to) || data.to === p.map) return;
-      const spawn = M.spawnForMap(data.to, true);
-      p.map = data.to;
-      p.x = spawn.x;
-      p.y = spawn.y;
-      p.anim = 'idle';
-      this.intents.delete(client.sessionId);
-    };
-    this.onMessage('changeMap', onChangeMap);
-    this.onMessage('portal', onChangeMap);
-
-    // Simulasi otoritatif server, 20 Hz.
+    // Simulasi otoritatif server, 20 Hz, hanya pemain di map ini.
     this.setSimulationInterval((dtMs) => {
       const dt = Math.min(dtMs, 100) / 1000;
       this.state.players.forEach((p, sessionId) => {
         const intent = this.intents.get(sessionId);
         if (!intent) return;
-        const next = M.stepPosition(p, intent, dt, M.BOUNDS[p.map] || M.BOUNDS.town);
+        const next = M.stepPosition(p, intent, dt, this.bounds);
         p.x = next.x;
         p.y = next.y;
         p.dir = intent.dir;
@@ -96,38 +125,46 @@ class WorldRoom extends Room {
         if (intent.seq > p.ack) p.ack = intent.seq;
       });
     }, M.TICK_MS);
+    console.log(`[room] map '${this.map}' dibuat (${this.roomId}), maks ${this.maxClients} pemain`);
   }
 
   onJoin(client, options) {
     const look = M.sanitizeAppearance(options || {});
-    const spawn = M.spawnForMap('town', false);
+    const entry = M.sanitizeEntry(options || {});
+    const spawn = M.spawnForEntry(this.map, entry);
     const p = new Player();
-    p.x = spawn.x; p.y = spawn.y; p.map = 'town';
+    p.x = spawn.x; p.y = spawn.y; p.map = this.map;
     p.name = M.sanitizeName(options && options.name);
-    p.dir = 0; p.anim = 'idle'; p.ack = 0;
+    p.dir = M.arrivalDir(this.map, entry); p.anim = 'idle'; p.ack = 0;
     p.gender = look.gender; p.outfit = look.outfit;
     p.hairStyle = look.hairStyle; p.hairColor = look.hairColor;
     p.skinTone = look.skinTone; p.graha = look.graha;
     this.state.players.set(client.sessionId, p);
-    console.log(`[+] ${p.name} (${client.sessionId}) masuk — total ${this.state.players.size}`);
+    console.log(`[+] ${p.name} (${client.sessionId}) masuk ${this.map} via ${entry} — total ${this.state.players.size}`);
   }
 
   onLeave(client) {
     const p = this.state.players.get(client.sessionId);
     this.intents.delete(client.sessionId);
     this.state.players.delete(client.sessionId);
-    console.log(`[-] ${p ? p.name : client.sessionId} keluar — total ${this.state.players.size}`);
+    console.log(`[-] ${p ? p.name : client.sessionId} keluar ${this.map} — total ${this.state.players.size}`);
   }
+}
+
+function defineMapRooms(gameServer) {
+  // 1 map open world = 1 definisi room bernama sama dengan map-nya.
+  for (const map of M.MAPS) gameServer.define(map, MapRoom, { map });
+  return gameServer;
 }
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 2567;
   const httpServer = http.createServer();
   const gameServer = new Server({ transport: new WebSocketTransport({ server: httpServer }) });
-  gameServer.define('world', WorldRoom);
+  defineMapRooms(gameServer);
   gameServer.listen(port).then(() => {
-    console.log(`Colyseus world server (Tier 1 intent, ${M.TICK_HZ}Hz) mendengarkan di ws://localhost:${port}`);
+    console.log(`Colyseus server room-per-map (town+field, ${M.TICK_HZ}Hz, maks ${MAX_CLIENTS_PER_MAP}/map) mendengarkan di ws://localhost:${port}`);
   });
 }
 
-module.exports = { WorldRoom, Player, WorldState };
+module.exports = { MapRoom, Player, MapState, defineMapRooms, MAX_CLIENTS_PER_MAP };

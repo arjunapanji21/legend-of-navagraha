@@ -1,7 +1,7 @@
 {
   "name": "phase1-world-server",
   "version": "1.0.0",
-  "description": "Server Colyseus Fase 1 — room world (Tier 1: movement intent + sinkronisasi karakter)",
+  "description": "Server Colyseus Fase 1 — room per map town+field (Tier 1: movement intent + sinkronisasi karakter)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
