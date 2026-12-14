@@ -180,7 +180,7 @@
     </div>
   </div>
 </div></div>
-<div class="pill" id="hud-hint">Gerak: WASD / tombol panah / tahan &amp; seret layar</div>
+<div class="pill" id="hud-hint">Gerak 8 arah: WASD / tombol panah / tahan &amp; seret layar · Shift = lari</div>
 <div id="toast"></div>
 <div id="loading">Memuat dunia…</div>
 
@@ -211,6 +211,7 @@ if (typeof window.Buffer === 'undefined') {
 }
 </script>
 <script src="colyseus.js"></script>
+<script src="../shared/movement.js"></script>
 <script>
 // __ASSETS_START__
 const ASSETS = {
@@ -230,6 +231,15 @@ const ASSETS = {
 };
 // __ASSETS_END__
 const SERVER_URL = 'ws://localhost:2567';
+// Tier 1: penampilan dari Character Creation, disinkronkan sebagai ID/indeks.
+// Sumber: localStorage 'navagraha-appearance' (JSON) bila ada, selain itu default.
+const APPEARANCE = (() => {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem('navagraha-appearance')); } catch (e) {}
+  return window.NavMovement ? NavMovement.sanitizeAppearance(raw || {})
+    : { gender: 'male', outfit: 'armor', hairStyle: 0, hairColor: 0, skinTone: 0, graha: 0 };
+})();
+const HAIR_TINTS = [0xffb59a, 0xffe29a, 0xc9a17a, 0x8a8a9a, 0x9ab8ff, 0xe8e8f0];
 </script>
 <script>
 'use strict';
@@ -329,15 +339,14 @@ function hudExp() {
 }
 function hudMap(label) { $('mm-label').textContent = label.toUpperCase(); }
 function hudNet(text, cls) { const el = $('hud-net'); el.textContent = text; el.className = 'pill netpill ' + cls; }
-function setMinimap(def) { $('mm-img').src = ASSETS[def.img]; }
+function setMinimap(def) { const i = $('mm-img'); i.onerror = () => { i.style.visibility = 'hidden'; }; i.onload = () => { i.style.visibility = ''; }; i.src = ASSETS[def.img]; }
 let toastTimer = null;
 function toast(msg, ms = 2800) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 hudExp();
-$('plate-av').src = ASSETS.avatar;
-$('fp-av').src = ASSETS.avatar;
+for (const id of ['plate-av', 'fp-av']) { const el = $(id); el.onerror = () => { el.style.visibility = 'hidden'; }; el.src = ASSETS.avatar; }
 
 // ===== Panel Formasi & Karakter (desain UI, bisa menukar posisi) =====
 const ROSTER = [
@@ -626,10 +635,31 @@ class WorldScene extends Phaser.Scene {
           });
           this.textures.addImage(key, img);
           window.__bootlog.push('tex-lazy ' + key);
-        } catch (e) { window.__bootlog.push('tex-error ' + key); }
+        } catch (e) { window.__bootlog.push('tex-error ' + key); this.placeholderTexture(key); }
       }
     })();
     return this.fieldTexPromise;
+  }
+
+  // Aset lama dihapus 2026-12-12: bila gambar tidak ada, buat placeholder
+  // prosedural agar dunia tetap bisa dimainkan/digerakkan. Ini BUKAN aset
+  // final — tileset/sprite pixel baru menggantikannya pada tier berikutnya.
+  placeholderTexture(key) {
+    if (this.textures.exists(key)) return;
+    const colors = { town: '#7a9a5a', field: '#5a8a4a', hero: '#c75a2a', heroDir: '#c75a2a' };
+    const w = (key === 'hero' || key === 'heroDir') ? 448 : 256;
+    const h = w;
+    const tex = this.textures.createCanvas(key, w, h);
+    const ctx = tex.getContext();
+    ctx.fillStyle = colors[key] || '#8a6b42'; ctx.fillRect(0, 0, w, h);
+    if (key === 'hero' || key === 'heroDir') {
+      ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(224, 150, 70, 0, 7); ctx.fill();
+      ctx.fillStyle = '#4a6b84'; ctx.fillRect(154, 220, 140, 170);
+      ctx.fillStyle = '#7a4a2b'; ctx.fillRect(154, 390, 60, 50); ctx.fillRect(234, 390, 60, 50);
+      for (let idx = 0; idx < 19; idx++) tex.add(String(idx), 0, 0, 0, 448, 448);
+    }
+    tex.refresh();
+    window.__bootlog.push('placeholder ' + key);
   }
 
   async loadTexturesThenStart() {
@@ -659,7 +689,7 @@ class WorldScene extends Phaser.Scene {
         } else {
           this.textures.addImage(key, img);
         }
-      } catch (e) { window.__bootlog.push('tex-error ' + key); }
+      } catch (e) { window.__bootlog.push('tex-error ' + key); this.placeholderTexture(key); }
     }
     this.startWorld();
   }
@@ -696,7 +726,8 @@ class WorldScene extends Phaser.Scene {
     this.player.play('idle');
 
     this.cursors = this.input.keyboard.createCursorKeys();
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,P');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,P,SHIFT');
+    this.faceDir = 0; this.intentSeq = 0; this.pendingIntents = []; this.lastAck = 0; this.currentIntent = { dx: 0, dy: 0, dir: 0, anim: 'idle' };
     this.colliders = this.physics.add.staticGroup();
     this.remotes = new Map();
     // Tekstur koin monster digambar prosedural (lingkaran berwarna + cincin emas).
@@ -768,6 +799,9 @@ class WorldScene extends Phaser.Scene {
       gotoMap: (name) => this.loadMap(name, MAPS[name].spawn),
       forceEncounter: () => { nextBattleTier = 'normal'; this.triggerEncounter(); },
       facing: () => ({ face: this.player.getData('face'), tex: this.player.texture.key, anim: this.player.anims.currentAnim ? this.player.anims.currentAnim.key : null, flip: this.player.flipX }),
+      dir: () => this.faceDir,
+      intent: () => ({ ...this.currentIntent, seq: this.intentSeq, ack: this.lastAck }),
+      appearance: () => ({ ...APPEARANCE }),
       trees: () => (this.mapTrees ? this.mapTrees.length : 0),
       props: () => (this.mapProps ? this.mapProps.length : 0),
       monsters: () => (this.monsters ? this.monsters.length : 0),
@@ -1043,15 +1077,26 @@ class WorldScene extends Phaser.Scene {
       const dx = wp.x - p.x, dy = wp.y - p.y;
       if (Math.hypot(dx, dy) > 10) { vx = dx; vy = dy; }
     }
+    // Tier 1: input 8 arah. Pointer dikuantisasi ke 8 arah sheet agar intent
+    // client, prediksi, dan simulasi server selalu sepakat soal arah.
+    const M = window.NavMovement;
     const len = Math.hypot(vx, vy);
+    const running = !!(k.SHIFT && k.SHIFT.isDown);
     if (len > 0) {
-      p.setVelocity((vx / len) * SPEED, (vy / len) * SPEED);
-      // Arah hadap dari sumbu dominan: atas = belakang, bawah = depan, samping = profil.
-      if (Math.abs(vy) >= Math.abs(vx)) p.setData('face', vy < 0 ? 'back' : 'front');
-      else { p.setData('face', 'side'); p.setData('flip', vx < 0); }
+      const dir = M ? M.dirFromVector(vx, vy, this.faceDir) : this.faceDir;
+      const v = M ? M.DIR_VECTORS[dir] : { x: vx / len, y: vy / len };
+      const speed = M ? (running ? M.RUN_SPEED : M.WALK_SPEED) : SPEED;
+      // Prediksi lokal: client bergerak sekarang, server mengoreksi via ack.
+      p.setVelocity(v.x * speed, v.y * speed);
+      this.faceDir = dir;
+      this.currentIntent = { dx: v.x, dy: v.y, dir, anim: running ? 'run' : 'walk' };
+      // Sprite lama hanya front/back/side: S/SE/SW=front, N/NE/NW=back, E/W=side.
+      if (dir === 2 || dir === 6) { p.setData('face', 'side'); p.setData('flip', dir === 6); }
+      else p.setData('face', (dir === 3 || dir === 4 || dir === 5) ? 'back' : 'front');
       this.poseFor(p, true);
     } else {
       p.setVelocity(0, 0);
+      this.currentIntent = { dx: 0, dy: 0, dir: this.faceDir, anim: 'idle' };
       this.poseFor(p, false);
     }
     // Kamera manual saat pixel-snap aktif: kejar posisi pemain yang dibatasi tepi
@@ -1081,6 +1126,7 @@ class WorldScene extends Phaser.Scene {
     else if (this.portalArmed) {
       this.portalArmed = false;
       const dest = this.mapDef.portal;
+      if (room) room.send('changeMap', { to: dest.to });
       if (window.__worldAudio) window.__worldAudio.sfx.portal();
       this.cameras.main.fadeOut(220, 0, 0, 0);
       this.time.delayedCall(240, async () => {
@@ -1117,11 +1163,35 @@ class WorldScene extends Phaser.Scene {
       }
     }
 
-    // --- Sinkronisasi jaringan ---
+    // --- Sinkronisasi jaringan (Tier 1: intent, bukan posisi) ---
     this.netTimer += delta;
-    if (room && this.netTimer > 120) {
+    if (room && this.netTimer >= 50) {
       this.netTimer = 0;
-      room.send('move', { x: Math.round(p.x), y: Math.round(p.y), map: this.mapName });
+      const seq = ++this.intentSeq;
+      const intent = { seq, dx: this.currentIntent.dx, dy: this.currentIntent.dy,
+        dir: this.currentIntent.dir, anim: this.currentIntent.anim };
+      this.pendingIntents.push(intent);
+      if (this.pendingIntents.length > 40) this.pendingIntents.splice(0, this.pendingIntents.length - 40);
+      room.send('intent', intent);
+    }
+    // Rekonsiliasi: posisi server pada ack terakhir + replay intent yang
+    // belum di-ack. Error >120px = snap, selain itu koreksi halus.
+    if (room && room.state && room.state.players) {
+      const me = room.state.players.get(room.sessionId);
+      if (me && me.map === this.mapName && me.ack > this.lastAck) {
+        this.lastAck = me.ack;
+        this.pendingIntents = this.pendingIntents.filter((i) => i.seq > me.ack);
+        let px = me.x, py = me.y;
+        if (window.NavMovement) {
+          for (const i of this.pendingIntents) {
+            const n = NavMovement.stepPosition({ x: px, y: py }, i, 0.05, NavMovement.BOUNDS[this.mapName]);
+            px = n.x; py = n.y;
+          }
+        }
+        const err = Math.hypot(px - p.x, py - p.y);
+        if (err > 120) p.setPosition(px, py);
+        else if (err > 2) p.setPosition(p.x + (px - p.x) * 0.2, p.y + (py - p.y) * 0.2);
+      }
     }
     // Interpolasi pemain lain
     if (room) {
@@ -1134,15 +1204,23 @@ class WorldScene extends Phaser.Scene {
         const rsh = spr.getData('shadow');
         if (rsh) rsh.setVisible(vis);
         if (vis) {
+          // Interpolasi menuju posisi server; dir/anim dari state server.
           const rdx = rp.x - spr.x, rdy = rp.y - spr.y;
-          const rMoving = Math.hypot(rdx, rdy) > 1.2;
-          if (rMoving) {
-            if (Math.abs(rdy) >= Math.abs(rdx)) spr.setData('face', rdy < 0 ? 'back' : 'front');
-            else { spr.setData('face', 'side'); spr.setData('flip', rdx < 0); }
-          }
-          spr.x += rdx * 0.18;
-          spr.y += rdy * 0.18;
+          const rMoving = rp.anim ? rp.anim !== 'idle' : Math.hypot(rdx, rdy) > 1.2;
+          const rdir = Number.isInteger(rp.dir) ? rp.dir : 0;
+          if (rdir === 2 || rdir === 6) { spr.setData('face', 'side'); spr.setData('flip', rdir === 6); }
+          else spr.setData('face', (rdir === 3 || rdir === 4 || rdir === 5) ? 'back' : 'front');
+          if (Math.hypot(rdx, rdy) > 160) { spr.x = rp.x; spr.y = rp.y; }
+          else { spr.x += rdx * 0.18; spr.y += rdy * 0.18; }
           scene.poseFor(spr, rMoving);
+          // Penampilan sebagai data: tint rambut/outfit + label Graha.
+          const tint = rp.outfit === 'mannequin' ? 0xbfbfbf : (HAIR_TINTS[rp.hairColor] || 0xa9c9ff);
+          if (spr.tintTopLeft !== tint) spr.setTint(tint);
+          const lbl = spr.getData('label');
+          if (lbl && window.NavMovement) {
+            const txt = rp.name + ' · ' + (NavMovement.GRAHA[rp.graha] || '');
+            if (lbl.text !== txt) lbl.setText(txt);
+          }
           spr.setDepth(spr.y + 46);
           if (rsh) { rsh.setPosition(spr.x + 2, spr.y + 46); rsh.setDepth(spr.y + 45); }
           const label = spr.getData('label');
@@ -1160,13 +1238,13 @@ let room = null;
 async function connectNet(scene) {
   try {
     const client = new Colyseus.Client(SERVER_URL);
-    room = await client.joinOrCreate('world', { name: 'Arjuna' });
+    room = await client.joinOrCreate('world', { name: 'Arjuna', ...APPEARANCE });
     hudNet('Online — server lokal terhubung', 'online');
     room.state.players.onAdd((rp, id) => {
       if (id === room.sessionId) return;
       const rsh = scene.add.ellipse(rp.x + 2, rp.y + 46, 44, 12, 0x14200e, 0.34);
       const spr = scene.add.sprite(rp.x, rp.y, 'hero', 0);
-      spr.setDisplaySize(100, 100); spr.setTint(0xa9c9ff); spr.play('idle');
+      spr.setDisplaySize(100, 100); spr.setTint(rp.outfit === 'mannequin' ? 0xbfbfbf : (HAIR_TINTS[rp.hairColor] || 0xa9c9ff)); spr.play('idle');
       const label = scene.add.text(rp.x, rp.y - 64, rp.name, {
         fontSize: '15px', color: '#dbeafe', fontFamily: 'Segoe UI, sans-serif',
       }).setOrigin(0.5, 1).setDepth(rp.y + 47);
