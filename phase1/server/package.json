@@ -1,10 +1,11 @@
 {
   "name": "phase1-world-server",
   "version": "1.0.0",
-  "description": "Server Colyseus Fase 1 \u2014 room world (sinkronisasi posisi pemain)",
+  "description": "Server Colyseus Fase 1 — room world (Tier 1: movement intent + sinkronisasi karakter)",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node ../shared/test-movement.mjs && node test-sync.mjs"
   },
   "keywords": [],
   "author": "",
