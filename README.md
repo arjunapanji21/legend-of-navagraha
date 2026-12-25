@@ -1,9 +1,12 @@
 # Legend of Navagraha
 
-Game browser WebGL yang sedang dibangun: **adventure turn-based MMORPG** dengan
+Game browser yang sedang dibangun: **adventure turn-based MMORPG** dengan
 
-- **Grafis** ilustrasi cat air gaya *Suikoden Star Leap* (HD-2D),
-- **Battle** formasi 3×3 ala *Atlantica Online* — 1 karakter utama + 8 mercenary,
+- **Grafis** pixel art hi-bit HD, karakter mannequin semi-chibi ±3,5 kepala,
+  dunia **isometric 2.5D** (tile diamond 128×64) dirender Canvas 2D —
+  bukan Phaser, bukan lagi ilustrasi cat air HD-2D,
+- **Battle** formasi 3×3 ala *Atlantica Online* — 1 karakter utama + 8 mercenary
+  (tetap, tidak berubah oleh migrasi isometric),
 - **Dunia** *Town & Field* ala *Ragnarok Classic* — trade antar player, lapak (stall)
   persisten, boss field (MVP) bertimer, dan dungeon dengan rare drop,
 - **Ekonomi player-driven** — seluruh item dapat diperjualbelikan antar player.
@@ -30,18 +33,22 @@ dan referensi lengkap: [REFERENSI-GAME.md](REFERENSI-GAME.md)
   tidak ada unit yang bisa bertindak, SFX + BGM prosedural WebAudio.
   Rakit demo mandiri dengan `node build-demo.mjs` lalu buka `index.html`
   (tambah `?auto=1` untuk menonton battle AI vs AI sampai selesai).
-- `assets/` — atlas karakter utama (hero) hasil pipeline ilustrasi proyek ini.
+- `assets/` — atlas hero battle `hero-frames-atlas-v6.webp` (watercolor lama,
+  dikembalikan dari Mac pada merge 2026-12-25; arah visual battle masih
+  menunggu keputusan — klien saat ini menunjuk atlas v8 yang belum ada).
 
 ## Fase 1 — Town & Field
 
 `phase1/` berisi dunia yang bisa dijelajahi dan terhubung ke battle Fase 0:
 
-- `client/` — klien Phaser 3 (WebGL): Kota Awal (town) + Padang Rumput (field)
-  dengan gerak 4 arah WASD/panah/sentuh, kamera zoom 1,5× mengikuti pemain,
-  dan portal gerbang kota ↔ field. **Lingkungan tersusun dari lantai + props**:
-  lukisan peta hanya berisi tanah/plaza/jalan, sedangkan rumah, lapak, air
-  mancur, pohon, dan benda lain adalah objek terpisah dengan collider di
-  pangkalnya dan kedalaman 2.5D — pemain hanya berjalan di lantai.
+- `client/` — klien **Canvas 2D isometric 2.5D** (Phaser sudah dilepas dari
+  world): Kota Awal (town 36×36 grid) + Padang Rumput (field 40×40 grid),
+  tile diamond 128×64, gerak 8 arah WASD/panah/sentuh dengan sheet mannequin
+  semi-chibi 3,5 kepala idle/walk 8D, depth gx+gy, occlusion reveal,
+  siang-malam + hujan/fog, dan portal gerbang kota ↔ field tervalidasi
+  server. **Lingkungan tersusun dari lantai + props**: rumah, lapak, air
+  mancur, pohon, dan benda lain adalah objek terpisah dengan collider
+  footprint diamond di pangkalnya — pemain hanya berjalan di lantai.
   Encounter kini berasal dari **monster koin yang berkeliaran** di field
   (termasuk satu koin elite ★ = miniboss): sentuh koinnya untuk masuk battle.
   EXP kemenangan berskala menurut jumlah musuh dan tingkatannya; EXP & level
@@ -63,10 +70,23 @@ dan referensi lengkap: [REFERENSI-GAME.md](REFERENSI-GAME.md)
 Battle, Formasi & Karakter, Tas, Lapak, Dialog & Quest) yang menjadi acuan
 implementasi HUD dunia dan battle di atas.
 
+## Status (2026-12-25)
+
+P0 tahap 1 — merge Mac→VM **selesai**: file Mac-only (arsip legacy-verify,
+atlas hero v6, tools props/pixel, skill `.claude/`) sudah masuk repo ini,
+file VM yang lebih baru tidak ditimpa; belum di-commit, menunggu konfirmasi
+Arjuna. Arah sekarang: isometric 2.5D Canvas 2D, semi-chibi 3,5 kepala
+(chibi ±2,7 kepala ditolak dan dibersihkan 2026-12-25), battle 3×3 tetap.
+P0 berikutnya: buktikan boot server Colyseus + multiplayer nyata,
+akun/persistence server, validasi hasil battle di server. Detail:
+[DESIGN.md](DESIGN.md) §8 dan [HANDOVER.md](HANDOVER.md).
+
 ## Roadmap
 
 1. **Fase 0** — Prototipe battle lokal *(selesai: mesin + UI + uji)*.
-2. **Fase 1** — Dunia online minimal: satu town + satu field (Phaser + Colyseus) *(selesai: klien + server sinkronisasi posisi + integrasi battle)*.
+2. **Fase 1** — Dunia online minimal: satu town + satu field isometric
+   (Canvas 2D + Colyseus) *(klien + integrasi battle selesai; boot server
+   dan multiplayer nyata belum teruji)*.
 3. **Bab 1 / Fase 2** — Konten cerita Bab 1 (quest pembuka + pilihan guru Graha) dan ekonomi: trade langsung, lapak persisten, mail, crafting dasar.
 4. **Fase 3** — Satu dungeon multi-lantai + satu boss field (MVP) dengan rare drop.
 5. **Fase 4** — Party multi-grup, guild, dan fitur sosial lanjutan.
