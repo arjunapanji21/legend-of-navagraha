@@ -2,27 +2,39 @@
 // Room per map: 1 map open world = 1 room Colyseus bernama sama dengan map-nya
 // ('town' / 'field'). Semua pemain semap berbagi room yang sama dan bisa bertemu;
 // tidak ada sharding diam-diam. Portal = keluar room map asal, masuk room map tujuan.
-// Tanpa Phaser/Colyseus. Di browser: window.NavMovement. Di Node: require().
-// Arah mengikuti grid sheet 4x2: 0:S 1:SE 2:E 3:NE 4:N 5:NW 6:W 7:SW. Anchor (0.5, 0.85).
+// Tanpa Phaser/Colyseus. Di browser: window.NavMovement (muat isometric.js
+// SEBELUM file ini). Di Node: require().
+// ISOMETRIC: posisi pemain = koordinat GRID float (x = gx, y = gy), tile
+// diamond 128x64 (shared/isometric.js). Intent tetap {seq, dx, dy, run}
+// dengan dx/dy vektor LAYAR; kecepatan tetap px layar/dtk dan dikonversi
+// ke grid saat melangkah, jadi rasa gerak di layar tidak berubah.
+// Arah mengikuti sheet 8D: 0:S 1:SE 2:E 3:NE 4:N 5:NW 6:W 7:SW.
 (function (root, factory) {
-  const api = factory();
+  let iso = null;
+  if (typeof module !== 'undefined' && module.exports) {
+    try { iso = require('./isometric.js'); } catch (e) { iso = null; }
+  }
+  if (!iso && root) iso = root.NavIsometric || null;
+  const api = factory(iso);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.NavMovement = api;
-})(typeof window !== 'undefined' ? window : null, function () {
+})(typeof window !== 'undefined' ? window : null, function (iso) {
   'use strict';
   const TICK_HZ = 20;
   const TICK_MS = 1000 / TICK_HZ;
-  const WALK_SPEED = 190; // px/detik
-  const RUN_SPEED = 285;  // px/detik (sama dengan SPEED lama di client)
+  const WALK_SPEED = 190; // px LAYAR/detik
+  const RUN_SPEED = 285;  // px LAYAR/detik
+  // Bounds dalam satuan GRID (ukuran map): town 36x36, field 40x40.
   const BOUNDS = {
-    town: { w: 2048, h: 1152 },
-    field: { w: 1920, h: 1280 },
+    town: { w: 36, h: 36 },
+    field: { w: 40, h: 40 },
   };
-  // Spawn dipilih server. town = spawn awal; field/townPortal = titik keluar portal.
+  // Spawn dipilih server, koordinat grid. town = spawn awal;
+  // field/townPortal = titik keluar portal.
   const SPAWNS = {
-    town: { x: 1024, y: 714 },
-    field: { x: 86, y: 531 },
-    townPortal: { x: 1833, y: 576 },
+    town: { x: 18, y: 20 },
+    field: { x: 3, y: 20 },
+    townPortal: { x: 32, y: 18 },
   };
   const DIR_NAMES = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
   const SQ = Math.SQRT1_2;
@@ -39,15 +51,18 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
+  // Oktan atan2 (-4..4, 0=E, 1=SE, 2=S) -> indeks arah sheet; indeks = oktan + 4.
+  // Tabel statis: dipanggil tiap frame (client) dan tiap intent (server).
+  const OCTANT_TO_DIR = [6, 5, 4, 3, 2, 1, 0, 7, 6];
+
+  // Arah dari vektor LAYAR; delegasi isometric.dirFromScreenVector bila ada.
   function dirFromVector(dx, dy, fallback) {
+    if (iso) return iso.dirFromScreenVector(dx, dy, fallback);
     if (!isNum(dx) || !isNum(dy) || (dx === 0 && dy === 0)) {
       return Number.isInteger(fallback) && fallback >= 0 && fallback <= 7 ? fallback : 0;
     }
-    // Sudut layar: 0 rad = E, berputar searah jarum jam (y ke bawah).
-    // Urutan sheet mulai S lalu SE,E,NE,N,NW,W,SW.
-    const octant = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)); // -4..4, 0=E,1=SE,2=S
-    const table = { '-4': 6, '-3': 5, '-2': 4, '-1': 3, '0': 2, '1': 1, '2': 0, '3': 7, '4': 6 };
-    return table[String(octant)];
+    const octant = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)); // -4..4
+    return OCTANT_TO_DIR[octant + 4];
   }
 
   function sanitizeSeq(v) {
@@ -81,16 +96,22 @@
     return anim === 'run' ? RUN_SPEED : anim === 'walk' ? WALK_SPEED : 0;
   }
 
-  // Satu langkah simulasi. dt dibatasi agar lonjakan frame tidak jadi teleport.
+  // Satu langkah simulasi TANPA collision (collision: stepWithCollision di
+  // collision.js / stepGrid di isometric.js). Intent dx/dy vektor layar,
+  // kecepatan px layar/dtk; perpindahan dikonversi ke grid lalu di-clamp
+  // ke bounds grid. dt dibatasi agar lonjakan frame tidak jadi teleport.
   function stepPosition(pos, intent, dt, bounds) {
     const b = bounds || BOUNDS.town;
     const step = clamp(isNum(dt) ? dt : 0, 0, 0.1);
     const speed = speedForAnim(intent && intent.anim);
     const dx = intent && isNum(intent.dx) ? intent.dx : 0;
     const dy = intent && isNum(intent.dy) ? intent.dy : 0;
+    const px = dx * speed * step, py = dy * speed * step;
+    const v = iso ? iso.screenVecToGridVec(px, py)
+      : { x: px / 128 + py / 64, y: py / 64 - px / 128 };
     return {
-      x: clamp(pos.x + dx * speed * step, 0, b.w),
-      y: clamp(pos.y + dy * speed * step, 0, b.h),
+      x: clamp(pos.x + v.x, 0, b.w),
+      y: clamp(pos.y + v.y, 0, b.h),
     };
   }
 
