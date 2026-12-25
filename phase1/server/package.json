@@ -5,18 +5,21 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node ../shared/test-movement.mjs && node ../shared/test-collision.mjs && node test-sync.mjs"
+    "test": "node ../shared/test-movement.mjs && node ../shared/test-collision.mjs && node ../shared/test-isometric.mjs && node ../shared/test-portal.mjs && node ../shared/test-events.mjs && node ../shared/test-quest.mjs && node ../shared/test-economy.mjs && node test-multiplayer.mjs && node test-persistence-battle.mjs && node test-quest.mjs && node test-economy.mjs && node test-sync.mjs",
+    "build:client": "esbuild node_modules/@colyseus/sdk/build/index.mjs --bundle --format=iife --global-name=Colyseus --platform=browser --target=es2020 --minify --define:process.env.NODE_ENV='\"production\"' --banner:js='/* Bundle client Colyseus: @colyseus/sdk 0.18 (pengganti colyseus.js lama). Jangan edit manual — bangun ulang: cd phase1/server && npm run build:client */' --outfile=../client/colyseus.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@colyseus/schema": "^2.0.37",
-    "@colyseus/ws-transport": "^0.15.3",
-    "colyseus": "^0.15.57"
+    "@colyseus/schema": "^5.0.53",
+    "@colyseus/ws-transport": "^0.18.5",
+    "colyseus": "^0.18.12"
   },
   "devDependencies": {
+    "@colyseus/sdk": "^0.18.10",
     "bufferutil": "^4.2.0",
+    "esbuild": "^0.28.2",
     "utf-8-validate": "^5.0.10"
   }
 }
