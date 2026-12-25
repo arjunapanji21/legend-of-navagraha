@@ -8,7 +8,7 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; background: #10131a; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; }
   #game { position: fixed; inset: 0; }
-  #game canvas { display: block; margin: 0 auto; }
+  #game canvas { display: block; margin: 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; }
   .pill {
     background: rgba(12, 16, 24, .78); color: #eef2f8; border: 1px solid rgba(255,255,255,.16);
     border-radius: 999px; padding: 7px 14px; font-size: 14px; line-height: 1.25;
@@ -50,6 +50,32 @@
   .ibtn:hover { filter: brightness(1.06); }
   .ibtn .dot { position: absolute; top: 3px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #c0392b; border: 1.5px solid #fff; }
   .netpill { font-size: 11px; padding: 4px 10px; }
+  /* ===== HUD dunia gaya pixel-UI (ART-STYLE-PIXEL §5): panel kayu gelap, bingkai
+     emas berundak, sudut nyaris siku, tanpa tekstur kertas. Panel Formasi tetap
+     memakai .paperw (diputuskan terpisah). ===== */
+  .pxp { background: #3a2720; color: #f4e8cc; border: 2px solid #1a100c; border-radius: 3px;
+    box-shadow: inset 0 0 0 2px #c99a3a, inset 0 0 0 4px #5a3a24, inset 0 6px 0 2px rgba(255,236,200,.06), 0 3px 0 rgba(0,0,0,.45);
+    text-shadow: 1px 1px 0 #1a100c; }
+  #plate.pxp { padding: 9px 12px 9px 9px; }
+  #plate.pxp #plate-av { border-radius: 3px; border: 2px solid #c99a3a; outline: 2px solid #1a100c;
+    background: linear-gradient(180deg,#6e93ad,#4a6b84); image-rendering: auto; }
+  #plate.pxp .plate-name { color: #f6dd9a; letter-spacing: .02em; }
+  #plate.pxp .lvtag { background: #7a2a26; color: #f6dd9a; border: 1px solid #c99a3a; border-radius: 2px; text-shadow: none; }
+  #plate.pxp .bar { height: 8px; background: #1a100c; border: 1px solid #1a100c; border-radius: 1px; margin-top: 4px; position: relative; }
+  #plate.pxp .bar::after { content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 7px, rgba(26,16,12,.55) 7px 8px); }
+  #plate.pxp .bar div { box-shadow: inset 0 2px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.25); }
+  #plate.pxp .bar.hp div { background: #c0392b; }
+  #plate.pxp .bar.mp div { background: #3a6ea8; }
+  #plate.pxp .bar.xp { height: 6px; } #plate.pxp .bar.xp div { background: #d9a83e; }
+  #plate.pxp .plate-sub { color: #d8c49a; font-size: 9.6px; overflow: hidden; text-overflow: ellipsis; }
+  .ibtn.pxp { border-radius: 3px; color: #f4e8cc; }
+  .ibtn.pxp .dot { border-radius: 1px; border-color: #1a100c; }
+  #minimap { border-radius: 4px; border: 3px solid #c99a3a; outline: 2px solid #1a100c;
+    background: #2f5a2c repeating-linear-gradient(45deg, rgba(0,0,0,.08) 0 4px, transparent 4px 8px); }
+  #mm-label { background: #3a2720; border-top: 2px solid #c99a3a; text-shadow: 1px 1px 0 #1a100c; }
+  #mm-dot { border-radius: 1px; width: 10px; height: 10px; box-shadow: none; border: 2px solid #1a100c; }
+  .pill { border-radius: 3px; background: rgba(42,28,24,.88); border: 2px solid #5a3a24; text-shadow: 1px 1px 0 #1a100c; backdrop-filter: none; }
   /* ===== Panel Formasi & Karakter ===== */
   #formasi-panel { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
     background: rgba(8,10,16,.55); }
@@ -106,6 +132,52 @@
     position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
     background: #10131a; color: #dfe6f2; font-size: 18px; letter-spacing: .04em;
   }
+  /* ===== Dialog NPC (Event script API v1) ===== */
+  #npc-prompt { position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); z-index: 21;
+    display: none; font-weight: 700; color: #f6dd9a; }
+  #dialog-box { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 45;
+    width: min(680px, 94vw); display: none; padding: 14px 16px 12px; }
+  #dialog-box.open { display: block; }
+  #dialog-name { font-weight: 800; color: #f6dd9a; font-size: 16px; }
+  #dialog-title { font-size: 11px; color: #d8c49a; font-weight: 700; margin-left: 8px; }
+  #dialog-text { margin: 8px 0 12px; line-height: 1.55; font-size: 15px; }
+  #dialog-choices { display: flex; flex-direction: column; gap: 7px; }
+  .dialog-choice { text-align: left; font-family: inherit; font-size: 14px; font-weight: 700;
+    color: #2e2118; background: linear-gradient(180deg,#f6efdd,#eee1c2); border: 2px solid #7c5c2a;
+    border-radius: 3px; padding: 8px 12px; cursor: pointer; }
+  .dialog-choice:hover { filter: brightness(1.05); }
+  #dialog-close { float: right; background: rgba(246,221,154,.14); color: #f6dd9a;
+    border: 1.5px solid rgba(246,221,154,.55); border-radius: 3px; padding: 3px 10px;
+    font-weight: 700; cursor: pointer; font-family: inherit; }
+  #quest-tracker { position: fixed; left: 14px; top: 118px; z-index: 20; max-width: 270px;
+    padding: 8px 12px; font-size: 12.5px; line-height: 1.45; color: #f3e7c8; cursor: pointer; }
+  #quest-tracker b { color: #ffd76a; display: block; font-size: 13px; }
+  #quest-tracker .qp { color: #a8e6a1; font-weight: 800; }
+  #quest-panel { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+    background: rgba(16,10,8,.55); }
+  #quest-panel.open { display: flex; }
+  #quest-card { width: min(520px, 92vw); max-height: 86vh; overflow: auto; padding: 18px 20px; color: #3a2a1a; }
+  #quest-card h2 { margin: 0 0 4px; font-size: 19px; }
+  #quest-card .qobj { font-size: 14.5px; line-height: 1.55; margin: 8px 0; }
+  #quest-card .qgraha { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 13px; margin-top: 10px; }
+  #quest-close { float: right; }
+  #econ-panel { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+    background: rgba(16,10,8,.55); }
+  #econ-panel.open { display: flex; }
+  #econ-card { width: min(620px, 94vw); max-height: 88vh; overflow: auto; padding: 16px 18px; color: #3a2a1a; }
+  #econ-card h2 { margin: 0; font-size: 19px; }
+  .econ-tabs { display: flex; gap: 6px; margin: 10px 0; }
+  .econ-tabs button { font-family: inherit; font-weight: 800; font-size: 13px; padding: 6px 14px;
+    border: 2px solid #7c5c2a; border-radius: 3px; background: #eee1c2; color: #2e2118; cursor: pointer; }
+  .econ-tabs button.on { background: #7c5c2a; color: #f6efdd; }
+  .econ-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid rgba(124,92,42,.25); font-size: 13.5px; }
+  .econ-row .ic { font-size: 20px; width: 30px; text-align: center; }
+  .econ-row .grow { flex: 1; min-width: 0; }
+  .econ-row .desc { color: #6b5a44; font-size: 12px; display: block; }
+  .econ-row button { font-family: inherit; font-weight: 800; font-size: 12.5px; padding: 5px 10px;
+    border: 2px solid #7c5c2a; border-radius: 3px; background: linear-gradient(180deg,#f6efdd,#eee1c2); color: #2e2118; cursor: pointer; }
+  .econ-row button:disabled { opacity: .45; cursor: default; }
+  .econ-empty { color: #6b5a44; font-size: 13.5px; padding: 14px 4px; line-height: 1.55; }
   #battle-wrap { position: fixed; inset: 0; z-index: 50; display: none; background: #000; }
   #battle-wrap.open { display: block; }
   #battle-frame { width: 100%; height: 100%; border: 0; display: block; }
@@ -122,10 +194,10 @@
 <div id="game"></div>
 
 <div id="hud-tl">
-  <div id="plate" class="paperw">
+  <div id="plate" class="pxp">
     <img id="plate-av" alt="Arjuna">
     <div class="plate-main">
-      <div class="plate-name">Arjuna <span class="lvtag" id="plate-lv">Lv. 1</span></div>
+      <div class="plate-name"><span id="plate-name" title="Klik untuk ganti nama">Arjuna</span> <span class="lvtag" id="plate-lv">Lv. 1</span></div>
       <div class="bar hp"><div></div></div>
       <div class="bar mp"><div></div></div>
       <div class="bar xp"><div id="bar-xp"></div></div>
@@ -136,24 +208,24 @@
 <div id="hud-tr">
   <div id="minimap"><img id="mm-img" alt=""><div id="mm-dot"></div><div id="mm-label">KOTA AWAL</div></div>
   <div id="hud-btns">
-    <button class="ibtn paperw" id="btn-formasi" type="button" title="Formasi &amp; Karakter (F)">▦</button>
-    <button class="ibtn paperw" id="btn-tas" type="button" title="Tas">🎒</button>
-    <button class="ibtn paperw" id="btn-quest" type="button" title="Quest">📜<span class="dot"></span></button>
-    <button class="ibtn paperw" id="hud-mute" type="button" title="Suara: nyala / bisu">🔊</button>
+    <button class="ibtn pxp" id="btn-formasi" type="button" title="Formasi &amp; Karakter (F)">▦</button>
+    <button class="ibtn pxp" id="btn-tas" type="button" title="Tas">🎒</button>
+    <button class="ibtn pxp" id="btn-quest" type="button" title="Quest">📜<span class="dot"></span></button>
+    <button class="ibtn pxp" id="hud-mute" type="button" title="Suara: nyala / bisu">🔊</button>
   </div>
   <div class="pill netpill" id="hud-net">Menghubungkan…</div>
 </div>
 <div id="formasi-panel"><div class="fp-page paperw">
-  <div class="fp-head"><span>FORMASI &amp; KARAKTER</span><span class="sp"></span><span class="gold">🪙 12.450 Emas</span><button id="fp-close" type="button">✕ Tutup</button></div>
+  <div class="fp-head"><span>FORMASI &amp; KARAKTER</span><span class="sp"></span><span class="gold" id="fp-gold">🪙 0 Emas</span><button id="fp-close" type="button">✕ Tutup</button></div>
   <div class="fp-cols">
     <div class="fp-card" style="padding:0;overflow:hidden">
       <img id="fp-av" alt="Arjuna" style="width:100%;height:196px;object-fit:cover;object-position:50% 12%;display:block">
       <div style="padding:10px 12px">
-        <div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:17px">Arjuna</b><span style="font-size:11.5px;color:#6b5a44">Pedang · <span id="fp-lv">Lv. 1</span></span></div>
+        <div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:17px" id="fp-name">Arjuna</b><span style="font-size:11.5px;color:#6b5a44">Pedang · <span id="fp-lv">Lv. 1</span></span></div>
         <div style="background:#fdf3d0;border:1.5px solid #d9a83e;border-radius:9px;padding:7px 10px;margin:8px 0;font-size:11.8px;line-height:1.45">
-          <b>☀ Berkah Surya — Sang Pemimpin</b> <span class="relic" style="float:right">TINGKAT II</span><br>
-          <span style="color:#6b5a44">Aura party +5% · Pemulihan AP lebih cepat</span></div>
-        <div style="font-size:12.3px;line-height:1.9">
+          <b id="fp-blessing-name">Belum memilih guru</b><br>
+          <span style="color:#6b5a44" id="fp-blessing-desc">Selesaikan Bab 1 dan pilih satu dari sembilan Graha untuk menerima Berkahnya.</span></div>
+        <div id="fp-stats" style="font-size:12.3px;line-height:1.9">
           ⚔ Serangan <b style="float:right">128</b><br>🛡 Pertahanan <b style="float:right">86</b><br>
           ❤ HP <b style="float:right">620</b><br>✦ MP <b style="float:right">150</b><br>
           ➤ Kecepatan <b style="float:right">74</b><br>♛ Leadership <b style="float:right">8/8</b></div>
@@ -167,11 +239,7 @@
     </div>
     <div>
       <div class="fp-card" style="margin-bottom:13px">
-        <div class="fp-card-h">PERLENGKAPAN — ARJUNA</div>
-        <div class="eqrow"><div class="med" style="background:#8a6414">P</div><div><b>Pedang Bintang +2</b><span>ATK +24 · Relik bintang</span></div><span class="relic">RELIK</span></div>
-        <div class="eqrow"><div class="med" style="background:#7a5c38">R</div><div><b>Rompi Berlapis</b><span>DEF +12</span></div></div>
-        <div class="eqrow"><div class="med" style="background:#8e5aa8">J</div><div><b>Jimat Surya</b><span>Aura +2% · dari quest Chandra</span></div></div>
-        <div class="eqrow" style="opacity:.55"><div class="med" style="background:#b9ac8d">—</div><div><b>Perisai</b><span>Slot kosong</span></div></div>
+        <div class="fp-card-h">PERLENGKAPAN — KARAKTER UTAMA</div><div id="fp-equip"></div>
       </div>
       <div class="fp-card">
         <div class="fp-card-h">UNIT TERPILIH <span id="fp-sel-grade">—</span></div>
@@ -180,18 +248,45 @@
     </div>
   </div>
 </div></div>
-<div class="pill" id="hud-hint">Gerak 8 arah: WASD / tombol panah / tahan &amp; seret layar · Shift = lari</div>
+<div class="pill" id="npc-prompt"></div>
+<div id="dialog-box" class="pxp">
+  <button id="dialog-close" type="button">✕ Tutup</button>
+  <span id="dialog-name"></span><span id="dialog-title"></span>
+  <div id="dialog-text"></div>
+  <div id="dialog-choices"></div>
+</div>
+<div id="econ-panel"><div id="econ-card" class="paperw">
+  <button id="econ-close" type="button" style="float:right">✕ Tutup</button>
+  <h2 id="econ-title">🎒 Tas</h2>
+  <div style="font-size:13px;color:#6b5a44" id="econ-sub"></div>
+  <div class="econ-tabs">
+    <button id="econ-tab-tas" type="button">Tas</button>
+    <button id="econ-tab-toko" type="button">Toko Pedagang</button>
+    <button id="econ-tab-lapak" type="button">Lapak Pemain</button>
+  </div>
+  <div id="econ-body"></div>
+</div></div>
+<div id="quest-tracker" class="pxp" title="Quest Bab 1 (klik untuk detail)"></div>
+<div id="quest-panel"><div id="quest-card" class="paperw">
+  <button id="quest-close" type="button">✕ Tutup</button>
+  <h2 id="quest-title">Bab 1</h2>
+  <div class="qobj" id="quest-obj"></div>
+  <div class="qobj qp" id="quest-prog" style="color:#4a7c43;font-weight:800"></div>
+  <div class="qobj" id="quest-blessing"></div>
+  <div class="qgraha" id="quest-graha"></div>
+</div></div>
+<div class="pill" id="hud-hint">Gerak isometric 8 arah: WASD / tombol panah / tahan &amp; seret layar · Shift = lari · E = bicara dengan NPC · Portal gerbang timur kota</div>
 <div id="toast"></div>
 <div id="loading">Memuat dunia…</div>
 
 <div id="battle-wrap"><iframe id="battle-frame" title="Battle"></iframe><!--__BATTLE_DOM__--><div id="battle-loading">Memuat battle…</div><div id="battle-fallback"><div>Battle gagal dimuat di perangkat ini.</div><button id="battle-retry" type="button">Coba Muat Lagi</button><button id="battle-abort" type="button">Kembali ke Dunia</button></div></div>
 
-<script src="phaser.min.js"></script>
 <script>
-// Shim Buffer minimum untuk bundle colyseus.js 0.15 (msgpack internalnya mereferensikan
+// Shim Buffer minimum untuk bundle client Colyseus (@colyseus/sdk 0.18, berkas
+// colyseus.js hasil build:client; msgpack internalnya mereferensikan
 // Buffer ala Node). Cukup untuk jalur encode/decode pesan Colyseus di browser.
 if (typeof window.process === 'undefined') {
-  // WS_NO_* memaksa ws (di dalam bundle colyseus.js) memakai fallback JS murni —
+  // WS_NO_* memaksa ws (bila ada di dalam bundle) memakai fallback JS murni —
   // tanpa ini ia mencoba memuat modul native Node (bufferutil/utf-8-validate) dan gagal.
   window.process = {
     env: { WS_NO_BUFFER_UTIL: '1', WS_NO_UTF_8_VALIDATE: '1' },
@@ -211,23 +306,41 @@ if (typeof window.Buffer === 'undefined') {
 }
 </script>
 <script src="colyseus.js"></script>
+<script src="../shared/isometric.js"></script>
 <script src="../shared/movement.js"></script>
 <script src="../shared/collision.js"></script>
+<script src="../shared/events.js"></script>
+<script src="../shared/quest.js"></script>
+<script src="../shared/economy.js"></script>
 <script>
 // __ASSETS_START__
 const ASSETS = {
   atlas: '../../prototype/assets/hero-frames-atlas-v8.webp',
   heroDir: 'assets/hero-dir-atlas-v3.webp',
   avatar: 'assets/avatar.png',
-  // Map Tiled (sumber kebenaran): JSON + tileset placeholder pixel.
+  // Hero+NPC = mannequin semi-chibi 3,5 kepala idle/walk 8D (desain lama,
+  // dikembalikan 2026-12-25 atas perintah Arjuna; chibi 2,7 kepala tidak dipakai).
+  // Idle normalized grid 2 + palette 48, walk 8D fix3. Sheet
+  // 8 baris S/SE/E/NE/N/NW/W/SW x 4 frame, sel 256, baseline y=216.
+  // Diam = idle, bergerak = walk (run = walk lebih cepat, belum run sheet).
+  idleSheet: '../../character/mannequin-hero-idle-8d-transparent.png',
+  idleFemaleSheet: '../../character/mannequin-hero-idle-female-8d-transparent.png',
+  walkSheet: '../../character/mannequin-hero-walk-8d-transparent.png',
+  walkFemaleSheet: '../../character/mannequin-hero-walk-female-8d-transparent.png',
+  // Map Tiled (sumber kebenaran): JSON + tileset pixel prosedural
+  // (phase1/tools/make-tileset.mjs, make-maps.mjs, make-props.mjs).
   // Server memuat JSON yang sama dari ../client/maps/ untuk collision.
   mapJson: (name) => 'maps/' + name + '.json',
   tileset: 'maps/tileset.png',
+  edges: 'maps/edges.png',
+  prop: (kind) => 'maps/props/' + kind + '.png',
   battleUrl: '../../prototype/battle-fase0-standalone.html',
   battleHtml: null,
 };
 // __ASSETS_END__
-const SERVER_URL = 'ws://localhost:2567';
+// Host server = host halaman (dibuka dari HP di LAN tetap terhubung ke PC),
+// localhost bila dibuka lewat file://.
+const SERVER_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + (location.hostname || 'localhost') + ':2567';
 // Tier 1: penampilan dari Character Creation, disinkronkan sebagai ID/indeks.
 // Sumber: localStorage 'navagraha-appearance' (JSON) bila ada, selain itu default.
 const APPEARANCE = (() => {
@@ -243,8 +356,22 @@ const HAIR_TINTS = [0xffb59a, 0xffe29a, 0xc9a17a, 0x8a8a9a, 0x9ab8ff, 0xe8e8f0];
 window.__bootlog = ['script-mulai'];
 /* ===================== Simpan progres (lokal) ===================== */
 const SAVE_KEY = 'mmorpg-fase1-save';
-let save = { exp: 0 };
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.exp === 'number') save = s; } catch (e) {}
+// Solo: progres di localStorage (nama pilihan pemain, EXP, emas).
+// Online: server yang otoritatif (pesan 'character' menimpa nilai ini);
+// token sesi karakter disimpan terpisah, lihat joinOptions.
+let save = { exp: 0, gold: 0, name: 'Arjuna', quest: null, bag: {}, equip: { weapon: null, armor: null }, hp: 620 };
+try {
+  const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+  if (s && Number.isFinite(s.exp) && s.exp >= 0) save.exp = s.exp;
+  if (s && Number.isFinite(s.gold) && s.gold >= 0) save.gold = s.gold;
+  if (s && typeof s.name === 'string' && s.name.trim()) save.name = s.name.trim().slice(0, 16);
+  if (s && s.quest && window.NavQuest) save.quest = NavQuest.sanitizeQuest(s.quest);
+  if (s && window.NavEconomy) {
+    save.bag = NavEconomy.sanitizeBag(s.bag);
+    save.equip = NavEconomy.sanitizeEquip(s.equip);
+    save.hp = NavEconomy.sanitizeHp(s.hp, 620);
+  }
+} catch (e) {}
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const levelOf = () => Math.floor(save.exp / 100) + 1;
 
@@ -257,10 +384,8 @@ const levelOf = () => Math.floor(save.exp / 100) + 1;
    placeholder polos dan collision hanya batas map. Sajikan lewat server
    statis (http) untuk map Tiled penuh. */
 const MAPS = {
-  town: { label: 'Kota Awal', w: 2048, h: 1152, spawn: [1024 / 2048, 714 / 1152],
-    portalFallback: { rect: [1952, 512, 96, 128], to: 'field', spawn: [86 / 1920, 531 / 1280] } },
-  field: { label: 'Padang Rumput', w: 1920, h: 1280, spawn: [86 / 1920, 531 / 1280],
-    portalFallback: { rect: [0, 448, 64, 192], to: 'town', spawn: [1833 / 2048, 576 / 1152] } },
+  town: { label: 'Kota Awal', w: 36, h: 36, spawn: [18, 20] },
+  field: { label: 'Padang Rumput', w: 40, h: 40, spawn: [3, 20] },
 };
 
 /* ===================== HUD ===================== */
@@ -269,8 +394,14 @@ function hudExp() {
   const lv = levelOf(), into = save.exp % 100;
   $('plate-lv').textContent = 'Lv. ' + lv;
   $('bar-xp').style.width = into + '%';
-  $('plate-sub').textContent = `HP 620/620 · MP 150/150 · EXP ${into}/100`;
+  const maxHp = econMaxHp();
+  const hpBar = document.querySelector('.bar.hp > div');
+  if (hpBar) hpBar.style.width = Math.max(0, Math.min(100, (save.hp || maxHp) / maxHp * 100)) + '%';
+  $('plate-sub').textContent = `HP ${save.hp || maxHp}/${maxHp} · MP 150/150 · EXP ${into}/100 · 🪙 ${save.gold || 0}`;
   const fl = $('fp-lv'); if (fl) fl.textContent = 'Lv. ' + lv;
+  const fg = $('fp-gold'); if (fg) fg.textContent = '🪙 ' + (save.gold || 0) + ' Emas';
+  const pn = $('plate-name'); if (pn) pn.textContent = save.name;
+  const fn = $('fp-name'); if (fn) fn.textContent = save.name;
 }
 function hudMap(label) { $('mm-label').textContent = label.toUpperCase(); }
 function hudNet(text, cls) { const el = $('hud-net'); el.textContent = text; el.className = 'pill netpill ' + cls; }
@@ -281,7 +412,73 @@ function toast(msg, ms = 2800) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 hudExp();
-for (const id of ['plate-av', 'fp-av']) { const el = $(id); el.onerror = () => { el.style.visibility = 'hidden'; }; el.src = ASSETS.avatar; }
+/* ===================== Quest Bab 1 (Tahap 3) =====================
+   State: solo = save.quest (localStorage), online = dari server
+   (pesan character/quest/questEvent/battleResult). Panel + tracker
+   selalu menampilkan tujuan tahap saat ini. */
+let questPub = window.NavQuest ? NavQuest.publicQuest(save.quest) : null;
+function renderQuest() {
+  if (!questPub) return;
+  const o = questPub.objective;
+  $('quest-tracker').innerHTML = '<b>📜 ' + o.title + '</b>' + o.text +
+    (o.progress ? ' <span class="qp">' + o.progress + '</span>' : '');
+  $('quest-title').textContent = o.title;
+  $('quest-obj').textContent = o.text;
+  $('quest-prog').textContent = o.progress || '';
+  $('quest-blessing').innerHTML = questPub.blessing
+    ? '<b>' + questPub.blessing.label + '</b> — ' + questPub.blessing.desc + ' (guru: ' + questPub.guruName + ')'
+    : 'Berkah guru belum diterima.';
+  if (window.NavQuest) {
+    $('quest-graha').innerHTML = NavQuest.GRAHA.map((g) =>
+      '<div><span style="color:' + g.color + ';font-weight:900">' + g.icon + '</span> <b>' + g.name +
+      '</b> — ' + g.blessing.desc + (questPub.guru === g.id ? ' ✓ gurumu' : '') + '</div>').join('');
+  }
+  const bn = $('fp-blessing-name'), bd = $('fp-blessing-desc');
+  if (bn && questPub.blessing) { bn.textContent = questPub.blessing.label; bd.textContent = questPub.blessing.desc + ' · guru: ' + questPub.guruName; }
+  $('btn-quest').querySelector('.dot').style.display = questPub.stage === 'selesai' ? 'none' : '';
+}
+function setQuest(pub) { if (pub) { questPub = pub; renderQuest(); } }
+function questToast(ev) {
+  if (!ev) return;
+  if (ev.event === 'quest-accepted') toast('Quest diterima: menangkan 3 battle di Padang Rumput', 3600);
+  else if (ev.event === 'quest-reported') toast('Hadiah Bab 1: +' + ev.rewards.exp + ' EXP · +' + ev.rewards.gold + ' emas — temui Chandra', 4200);
+  else if (ev.event === 'quest-chandra') toast('Pilih gurumu: temui satu dari sembilan Graha di kota', 4200);
+  else if (ev.event === 'quest-guru') toast('Bab 1 selesai! ' + ev.blessing.label + ': ' + ev.blessing.desc, 4600);
+}
+$('quest-tracker').onclick = () => $('quest-panel').classList.add('open');
+$('quest-close').onclick = () => $('quest-panel').classList.remove('open');
+$('quest-panel').addEventListener('click', (e) => { if (e.target.id === 'quest-panel') $('quest-panel').classList.remove('open'); });
+renderQuest();
+// Ganti nama: klik nama di plate. Solo tersimpan lokal; online dikirim ke
+// server (validasi unik) dan nama tampil mengikuti balasan 'character'.
+$('plate-name').style.cursor = 'pointer';
+$('plate-name').onclick = () => {
+  const wanted = (prompt('Nama karakter:', save.name) || '').trim().slice(0, 16);
+  if (!wanted || wanted === save.name) return;
+  if (room) { room.send('rename', { name: wanted }); toast('Meminta ganti nama ke server…'); }
+  else { save.name = wanted; persist(); hudExp(); toast('Nama diganti: ' + wanted); }
+};
+// Avatar diisi dari potret mannequin setelah sheet idle termuat (setAvatarFromHero);
+// sampai saat itu disembunyikan (berkas assets/avatar.png lama sudah dihapus).
+for (const id of ['plate-av', 'fp-av']) $(id).style.visibility = 'hidden';
+function setAvatarFromHero(img) {
+  try {
+    // Kepala + bahu dari frame S pertama (sel 256): potret HUD 108x108.
+    const a = document.createElement('canvas'); a.width = a.height = 108;
+    const ac = a.getContext('2d'); ac.imageSmoothingQuality = 'high';
+    ac.drawImage(img, 76, 2, 104, 104, 0, 4, 108, 108);
+    // Badan penuh untuk panel Formasi (252x196, latar langit sore).
+    const b = document.createElement('canvas'); b.width = 252; b.height = 196;
+    const bc = b.getContext('2d'); bc.imageSmoothingQuality = 'high';
+    const g = bc.createLinearGradient(0, 0, 0, 196); g.addColorStop(0, '#6e93ad'); g.addColorStop(1, '#d8c49a');
+    bc.fillStyle = g; bc.fillRect(0, 0, 252, 196);
+    bc.fillStyle = 'rgba(58,34,34,.35)'; bc.beginPath(); bc.ellipse(126, 186, 40, 8, 0, 0, 7); bc.fill();
+    bc.drawImage(img, 0, 0, 256, 256, 126 - 110, 186 - 188, 220, 220);
+    const pa = $('plate-av'), fa = $('fp-av');
+    pa.src = a.toDataURL(); pa.style.visibility = 'visible';
+    fa.src = b.toDataURL(); fa.style.objectPosition = '50% 50%'; fa.style.visibility = 'visible';
+  } catch (e) { /* potret opsional */ }
+}
 
 // ===== Panel Formasi & Karakter (desain UI, bisa menukar posisi) =====
 const ROSTER = [
@@ -308,6 +505,16 @@ function loadFormasi() {
 }
 function saveFormasi() {
   try { localStorage.setItem('mmorpg-formation', JSON.stringify(formasi)); } catch (e) {}
+  // Online: formasi tersimpan di karakter server dan dipakai battle server.
+  if (room) room.send('formation', { formation: formasi });
+}
+// Formasi yang diteruskan ke battle saat boot: salinan formasi tersimpan
+// (atau bawaan bila belum pernah ditukar). Diteruskan eksplisit karena
+// battle iframe/srcdoc bisa beda origin sehingga localStorage-nya bukan
+// localStorage dunia; battle sehalaman pun menerima jalur yang sama.
+function currentFormation() {
+  loadFormasi();
+  return JSON.parse(JSON.stringify(formasi));
 }
 let fpSel = null;
 function renderFormasi() {
@@ -344,18 +551,329 @@ function formasiClick(name) {
   fpSel = (fpSel === name) ? null : name;
   renderFormasi();
 }
-function openFormasi() { window.__formasiOpen = true; fpSel = null; renderFormasi(); $('formasi-panel').classList.add('open'); }
+function openFormasi() { window.__formasiOpen = true; fpSel = null; renderFormasi(); renderEquipPanel(); $('formasi-panel').classList.add('open'); }
 function closeFormasi() { window.__formasiOpen = false; $('formasi-panel').classList.remove('open'); }
 $('btn-formasi').onclick = openFormasi;
 $('fp-close').onclick = closeFormasi;
 $('formasi-panel').addEventListener('click', (e) => { if (e.target.id === 'formasi-panel') closeFormasi(); });
 $('fp-reset').onclick = () => { try { localStorage.removeItem('mmorpg-formation'); } catch (e) {} fpSel = null; renderFormasi(); toast('Formasi dikembalikan ke susunan bawaan'); };
-$('btn-tas').onclick = () => toast('Tas & item hadir di Fase 2 — Ekonomi');
-$('btn-quest').onclick = () => toast('Quest pertama: bicara dengan Chandra di Padang Rumput — Bab 1 segera');
+$('btn-tas').onclick = () => openEcon('tas');
+$('btn-quest').onclick = () => $('quest-panel').classList.add('open');
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyF' && !battleOpen) { window.__formasiOpen ? closeFormasi() : openFormasi(); }
+  if (e.code === 'KeyF' && !battleOpen && !dialogOpen) { window.__formasiOpen ? closeFormasi() : openFormasi(); }
   if (e.code === 'Escape' && window.__formasiOpen) closeFormasi();
+  if (e.code === 'Escape' && dialogOpen) closeDialog(true);
 });
+
+
+/* ===================== Ekonomi dasar (Tahap 4) =====================
+   Logika bersama shared/economy.js. Online: server otoritatif (pesan
+   shopBuy/shopSell/useItem/equipItem/unequipItem/stall*), balasan
+   'economy'/'stallBoard' menimpa state lokal. Solo: fungsi yang sama
+   dijalankan atas save localStorage; lapak pemain nonaktif (butuh
+   server) dan dikatakan jujur di panel. */
+let econTab = 'tas';
+let stallBoard = [];
+function econMaxHp() {
+  // try/catch: hudExp() pertama jalan sebelum questPub dideklarasikan.
+  let b = null;
+  try { b = questPub && questPub.blessing; } catch (e) {}
+  return 620 + (b && b.stat === 'hp' ? b.amount : 0);
+}
+function econState() {
+  return NavEconomy.stateOf(save, econMaxHp());
+}
+function econCommit(state, msg) {
+  NavEconomy.applyTo(save, state);
+  persist(); hudExp(); renderEcon(); renderEquipPanel();
+  if (msg) toast(msg);
+}
+function econApplyServer(d) {
+  if (!d) return;
+  if (Number.isFinite(d.gold)) save.gold = d.gold;
+  if (d.bag) save.bag = NavEconomy.sanitizeBag(d.bag);
+  if (d.equip) save.equip = NavEconomy.sanitizeEquip(d.equip);
+  if (Number.isFinite(d.hp)) save.hp = d.hp;
+  persist(); hudExp(); renderEcon(); renderEquipPanel();
+  const msgs = {
+    'shop-buy': 'Dibeli: ' + itemName(d.itemId) + ' x' + d.qty,
+    'shop-sell': 'Terjual: ' + itemName(d.itemId) + ' x' + d.qty + ' (+' + d.gain + ' emas)',
+    'use-item': 'HP pulih +' + d.healed + ' (' + d.hp + '/' + d.maxHp + ')',
+    'equip': 'Terpasang: ' + itemName(d.itemId),
+    'unequip': 'Dilepas: ' + itemName(d.itemId),
+    'stall-created': 'Lapak terpasang di papan Kota Awal',
+    'stall-bought': 'Dibeli dari lapak: ' + itemName(d.itemId) + ' x' + d.qty,
+    'stall-sold': 'Lapakmu terbeli: ' + itemName(d.itemId) + ' x' + d.qty + ' (+' + d.price + ' emas)',
+    'stall-cancelled': 'Lapak dibatalkan, item kembali ke tas',
+  };
+  if (d.event && msgs[d.event]) toast(msgs[d.event]);
+}
+function itemName(id) {
+  const it = window.NavEconomy && NavEconomy.getItem(id);
+  return it ? it.name : id;
+}
+function nearPedagang() {
+  const sc = window.__worldScene;
+  if (!sc || sc.mapName !== 'town' || !window.NavEvents) return false;
+  const npc = NavEvents.getNpc('pedagang-lapak');
+  return Math.hypot(sc.player.x - npc.x, sc.player.y - npc.y) <= NavEvents.INTERACT_RADIUS;
+}
+// Satu aksi ekonomi: online dikirim ke server, solo dijalankan lokal
+// dengan validasi yang sama persis.
+function econAction(kind, data) {
+  if (room) { room.send(kind, data); return; }
+  const st = econState();
+  let r = null, msg = '';
+  if (kind === 'shopBuy' || kind === 'shopSell') {
+    if (!nearPedagang()) { toast('Dekati Pedagang Lapak di plaza untuk berdagang'); return; }
+    r = kind === 'shopBuy' ? NavEconomy.buyFromNpc(st, data.itemId, data.qty)
+      : NavEconomy.sellToNpc(st, data.itemId, data.qty);
+    msg = r.ok ? (kind === 'shopBuy' ? 'Dibeli: ' : 'Terjual: ') + itemName(data.itemId) + ' x' + data.qty : '';
+  } else if (kind === 'useItem') {
+    r = NavEconomy.useItem(st, data.itemId);
+    msg = r.ok ? 'HP pulih +' + r.healed + ' (' + r.hp + '/' + r.maxHp + ')' : '';
+  } else if (kind === 'equipItem') {
+    r = NavEconomy.equipItem(st, data.itemId);
+    msg = r.ok ? 'Terpasang: ' + itemName(data.itemId) : '';
+  } else if (kind === 'unequipItem') {
+    r = NavEconomy.unequipItem(st, data.slot);
+    msg = r.ok ? 'Dilepas: ' + itemName(r.itemId) : '';
+  } else { toast('Lapak pemain butuh mode online (server)'); return; }
+  if (!r.ok) { toast(econErrorText(r.error)); return; }
+  econCommit(st, msg);
+}
+function econErrorText(err) {
+  return {
+    'not-enough-gold': 'Emas tidak cukup', 'not-enough-item': 'Item di tas tidak cukup',
+    'full-hp': 'HP sudah penuh', 'too-far': 'Terlalu jauh — dekati Pedagang Lapak',
+    'in-battle': 'Tidak bisa saat battle', 'stall-gone': 'Lapak itu sudah terbeli/dibatalkan',
+    'own-stall': 'Itu lapakmu sendiri', 'not-town': 'Lapak hanya di Kota Awal',
+    'stall-limit': 'Maksimal 5 lapak per pemain', 'invalid-price': 'Harga tidak sah',
+    'bag-full': 'Tas penuh untuk item itu',
+  }[err] || 'Transaksi ditolak';
+}
+function openEcon(tab) {
+  if (battleOpen) return;
+  econTab = tab || 'tas';
+  window.__econOpen = true;
+  $('econ-panel').classList.add('open');
+  if (room) room.send('stallList', {});
+  renderEcon();
+}
+function closeEcon() { window.__econOpen = false; $('econ-panel').classList.remove('open'); }
+function econRow(item, rightHtml, sub) {
+  return '<div class="econ-row"><div class="ic">' + item.icon + '</div><div class="grow"><b>' +
+    item.name + '</b>' + (sub ? ' <span style="color:#4a7c43;font-weight:800">' + sub + '</span>' : '') +
+    '<span class="desc">' + item.desc + '</span></div>' + rightHtml + '</div>';
+}
+function renderEcon() {
+  if (!window.NavEconomy) return;
+  for (const t of ['tas', 'toko', 'lapak']) {
+    $('econ-tab-' + t).classList.toggle('on', econTab === t);
+  }
+  const bonus = NavEconomy.equipBonus(save.equip);
+  $('econ-title').textContent = econTab === 'tas' ? '🎒 Tas' :
+    econTab === 'toko' ? '🏪 Toko Pedagang Lapak' : '🪧 Lapak Pemain — Kota Awal';
+  $('econ-sub').textContent = '🪙 ' + (save.gold || 0) + ' emas · HP ' + (save.hp || econMaxHp()) +
+    '/' + econMaxHp() + ' · Bonus perlengkapan ATK +' + bonus.atk + ' DEF +' + bonus.def +
+    (room ? ' · Online' : ' · Solo');
+  const body = $('econ-body');
+  if (econTab === 'tas') {
+    let html = '';
+    for (const slot of NavEconomy.SLOTS) {
+      const it = NavEconomy.getItem(save.equip && save.equip[slot]);
+      html += it
+        ? econRow(it, '<button data-econ="unequip" data-slot="' + slot + '">Lepas</button>',
+            'TERPASANG (' + (slot === 'weapon' ? 'senjata' : 'zirah') + ')')
+        : '<div class="econ-row"><div class="ic">—</div><div class="grow"><b>Slot ' +
+          (slot === 'weapon' ? 'senjata' : 'zirah') + ' kosong</b>' +
+          '<span class="desc">Beli perlengkapan di Toko Pedagang, lalu pasang dari tas.</span></div></div>';
+    }
+    const owned = NavEconomy.ITEMS.filter((i) => (save.bag[i.id] || 0) > 0);
+    if (!owned.length) {
+      html += '<div class="econ-empty">Tas kosong. Menangkan battle di Padang Rumput untuk drop material, ' +
+        'atau beli ramuan/perlengkapan dari Pedagang Lapak di plaza.</div>';
+    }
+    for (const it of owned) {
+      let btns = '';
+      if (it.kind === 'consumable') btns += '<button data-econ="use" data-id="' + it.id + '">Pakai</button>';
+      if (it.kind === 'equipment') btns += '<button data-econ="equip" data-id="' + it.id + '">Pasang</button>';
+      if (room) btns += '<button data-econ="stall" data-id="' + it.id + '">Lapak…</button>';
+      html += econRow(it, btns, 'x' + save.bag[it.id]);
+    }
+    body.innerHTML = html;
+  } else if (econTab === 'toko') {
+    let html = nearPedagang() ? '' :
+      '<div class="econ-empty">⚠ Kamu jauh dari Pedagang Lapak — dekati lapaknya di plaza Kota Awal untuk berdagang. Harga di bawah harga tetapnya.</div>';
+    for (const it of NavEconomy.ITEMS) {
+      const owned = save.bag[it.id] || 0;
+      html += econRow(it,
+        '<button data-econ="buy" data-id="' + it.id + '"' + ((save.gold || 0) < it.buy ? ' disabled' : '') +
+        '>Beli 🪙' + it.buy + '</button>' +
+        '<button data-econ="sell" data-id="' + it.id + '"' + (owned < 1 ? ' disabled' : '') +
+        '>Jual 🪙' + it.sell + '</button>',
+        owned ? 'punya x' + owned : '');
+    }
+    body.innerHTML = html;
+  } else {
+    if (!room) {
+      body.innerHTML = '<div class="econ-empty">Lapak pemain hanya aktif di mode <b>online</b> ' +
+        '(server yang menjaga transaksi antar pemain). Mode solo: pakai Toko Pedagang dan Tas.</div>';
+      return;
+    }
+    let html = '<div class="econ-empty" style="padding:4px">Pasang item dari tab <b>Tas</b> (tombol Lapak…). ' +
+      'Item ditahan server selama terpasang; emas masuk begitu terbeli.</div>';
+    if (!stallBoard.length) html += '<div class="econ-empty">Belum ada lapak terpasang.</div>';
+    for (const st of stallBoard) {
+      const it = NavEconomy.getItem(st.itemId);
+      if (!it) continue;
+      const mine = st.sellerName === save.name;
+      html += econRow(it,
+        mine ? '<button data-econ="stall-cancel" data-id="' + st.id + '">Batalkan</button>'
+             : '<button data-econ="stall-buy" data-id="' + st.id + '"' +
+               ((save.gold || 0) < st.price ? ' disabled' : '') + '>Beli 🪙' + st.price + '</button>',
+        'x' + st.qty + ' · lapak ' + st.sellerName + (mine ? ' (kamu)' : ''));
+    }
+    body.innerHTML = html;
+  }
+  body.querySelectorAll('button[data-econ]').forEach((b) => {
+    b.onclick = () => {
+      const kind = b.dataset.econ, id = b.dataset.id;
+      if (kind === 'use') econAction('useItem', { itemId: id });
+      else if (kind === 'equip') econAction('equipItem', { itemId: id });
+      else if (kind === 'unequip') econAction('unequipItem', { slot: b.dataset.slot });
+      else if (kind === 'buy') econAction('shopBuy', { itemId: id, qty: 1 });
+      else if (kind === 'sell') econAction('shopSell', { itemId: id, qty: 1 });
+      else if (kind === 'stall-buy') econAction('stallBuy', { stallId: id });
+      else if (kind === 'stall-cancel') econAction('stallCancel', { stallId: id });
+      else if (kind === 'stall') {
+        const qty = parseInt(prompt('Jumlah ' + itemName(id) + ' yang dilapak (punya ' + (save.bag[id] || 0) + '):', '1'), 10);
+        if (!Number.isInteger(qty) || qty < 1) return;
+        const price = parseInt(prompt('Harga total (emas) untuk ' + qty + 'x ' + itemName(id) + ':', '50'), 10);
+        if (!Number.isInteger(price) || price < 1) return;
+        econAction('stallCreate', { itemId: id, qty, price });
+        econTab = 'lapak';
+      }
+    };
+  });
+}
+// Panel Formasi: perlengkapan + stat mengikuti equip/Berkah nyata.
+function renderEquipPanel() {
+  const el = $('fp-equip');
+  if (el && window.NavEconomy) {
+    const rows = NavEconomy.SLOTS.map((slot) => {
+      const it = NavEconomy.getItem(save.equip && save.equip[slot]);
+      return it
+        ? '<div class="eqrow"><div class="med" style="background:#8a6414">' + it.icon + '</div><div><b>' +
+          it.name + '</b><span>' + it.desc + '</span></div></div>'
+        : '<div class="eqrow" style="opacity:.55"><div class="med" style="background:#b9ac8d">—</div><div><b>' +
+          (slot === 'weapon' ? 'Senjata' : 'Zirah') + '</b><span>Slot kosong — beli di Toko Pedagang</span></div></div>';
+    });
+    el.innerHTML = rows.join('');
+  }
+  const st = $('fp-stats');
+  if (st && window.NavEconomy) {
+    const bonus = NavEconomy.equipBonus(save.equip);
+    const b = questPub && questPub.blessing;
+    const atk = 62 + bonus.atk + (b && b.stat === 'atk' ? b.amount : 0);
+    const def = 28 + bonus.def + (b && b.stat === 'def' ? b.amount : 0);
+    st.innerHTML = '⚔ Serangan <b style="float:right">' + atk + '</b><br>🛡 Pertahanan <b style="float:right">' + def + '</b><br>' +
+      '❤ HP <b style="float:right">' + (save.hp || econMaxHp()) + '/' + econMaxHp() + '</b><br>✦ MP <b style="float:right">150</b><br>' +
+      '➤ Kecepatan <b style="float:right">74</b><br>♛ Leadership <b style="float:right">8/8</b>';
+  }
+}
+$('econ-close').onclick = closeEcon;
+$('econ-panel').addEventListener('click', (e) => { if (e.target.id === 'econ-panel') closeEcon(); });
+for (const t of ['tas', 'toko', 'lapak']) $('econ-tab-' + t).onclick = () => { econTab = t; renderEcon(); };
+
+/* ===================== Dialog NPC (Event script API v1) =====================
+   Data + state machine: phase1/shared/events.js (NavEvents). Online: server
+   yang memutuskan node berikutnya (pesan interact/dialogChoice/dialogClose,
+   balasan dialog/dialogClose/dialogError). Solo: state machine yang sama
+   dijalankan lokal dengan posisi pemain lokal. Gerak dibekukan selama dialog
+   terbuka (update() -> holdStill, sama seperti battle/panel Formasi). */
+let dialogOpen = false;
+let dialogCurrent = null; // payload {npcId,name,title,nodeId,text,choices}
+let soloDialogState = null; // {npcId,nodeId} khusus mode solo
+function showDialog(payload) {
+  dialogCurrent = payload; dialogOpen = true;
+  $('dialog-name').textContent = payload.name;
+  $('dialog-title').textContent = payload.title || '';
+  $('dialog-text').textContent = payload.text;
+  const box = $('dialog-choices'); box.innerHTML = '';
+  (payload.choices || []).forEach((label, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'dialog-choice'; b.textContent = label;
+    b.onclick = () => chooseDialogOption(i);
+    box.appendChild(b);
+  });
+  $('dialog-box').classList.add('open');
+  $('npc-prompt').style.display = 'none';
+}
+function closeDialog(notifyServer) {
+  const wasOpen = dialogOpen;
+  dialogOpen = false; dialogCurrent = null; soloDialogState = null;
+  $('dialog-box').classList.remove('open');
+  if (wasOpen && notifyServer && room) room.send('dialogClose', {});
+}
+function showGrahaDialogSolo(npc) {
+  const d = NavQuest.dialogFor(npc.id, save.quest);
+  soloDialogState = { npcId: npc.id, nodeId: 'quest', actions: d.choices.map((c) => c.action) };
+  showDialog({ npcId: npc.id, name: npc.name, title: npc.title, nodeId: 'quest',
+    text: d.text, choices: d.choices.map((c) => c.label) });
+}
+function interactNpc(npcId) {
+  if (dialogOpen || battleOpen || window.__formasiOpen) return;
+  if (npcId === 'pedagang-lapak') { openEcon('toko'); return; }
+  if (room) { room.send('interact', { npcId }); return; }
+  // Solo: validasi yang sama (map + jarak) dari shared/events.js.
+  const sc = window.__worldScene;
+  if (!sc || !window.NavEvents) return;
+  const r = NavEvents.startDialog({ map: sc.mapName, x: sc.player.x, y: sc.player.y }, npcId);
+  if (!r.ok) { toast(r.error === 'too-far' ? 'Terlalu jauh — dekati dulu NPC-nya' : 'Tidak bisa bicara sekarang'); return; }
+  const npc = NavEvents.getNpc(npcId);
+  if (npc && npc.graha && window.NavQuest) { showGrahaDialogSolo(npc); return; }
+  soloDialogState = r.state; showDialog(r.dialog);
+}
+function chooseDialogOption(i) {
+  if (!dialogCurrent) return;
+  if (room) {
+    room.send('dialogChoice', { npcId: dialogCurrent.npcId, nodeId: dialogCurrent.nodeId, choiceIndex: i });
+    return;
+  }
+  const sc = window.__worldScene;
+  if (!sc || !window.NavEvents) return;
+  // Solo Graha: aksi quest dari daftar dialog tahap saat ini (quest.js),
+  // sama seperti server memetakannya — reward hanya sekali per tahap.
+  if (soloDialogState && (soloDialogState.nodeId === 'quest' || soloDialogState.nodeId === 'quest-lore')) {
+    const npc = NavEvents.getNpc(soloDialogState.npcId);
+    const action = soloDialogState.actions[i];
+    if (action === null || action === undefined) { closeDialog(false); return; }
+    if (action.type === 'lore') {
+      const g = NavQuest.getGraha(npc.id);
+      soloDialogState = { npcId: npc.id, nodeId: 'quest-lore', actions: [{ type: 'back' }] };
+      showDialog({ npcId: npc.id, name: npc.name, title: npc.title, nodeId: 'quest-lore',
+        text: g.lore + ' Berkahku bila kau berguru padaku: ' + g.blessing.desc + '.', choices: ['Kembali.'] });
+      return;
+    }
+    if (action.type === 'back') { showGrahaDialogSolo(npc); return; }
+    const r = NavQuest.applyAction(save.quest, action);
+    if (!r.ok) { toast('Tahap quest belum sampai di situ'); return; }
+    save.quest = r.quest;
+    if (r.rewards) { save.exp += r.rewards.exp; save.gold = (save.gold || 0) + r.rewards.gold; }
+    persist(); hudExp(); setQuest(NavQuest.publicQuest(save.quest));
+    questToast(r);
+    showGrahaDialogSolo(npc);
+    return;
+  }
+  const r = NavEvents.chooseDialog(soloDialogState,
+    { map: sc.mapName, x: sc.player.x, y: sc.player.y },
+    dialogCurrent.npcId, dialogCurrent.nodeId, i);
+  if (!r.ok) { toast('Pilihan tidak sah'); return; }
+  if (r.closed) { closeDialog(false); return; }
+  soloDialogState = r.state; showDialog(r.dialog);
+}
+$('dialog-close').onclick = () => closeDialog(true);
 // Titik pemain di minimap mengikuti posisi dunia.
 setInterval(() => {
   const sc = window.__worldScene;
@@ -373,12 +891,22 @@ let nextBattleTier = 'normal'; // 'normal' | 'miniboss' | 'boss' — diatur dari
 
 let battleReady = false;
 let battleTries = 0;
+let remoteBattle = false; // true = battle dijalankan server (online)
 let battleTimer = null;
 window.__battleState = () => ({ open: battleOpen, ready: battleReady, tries: battleTries });
 
 function loadBattleFrame() {
   const frame = $('battle-frame');
   battleTries++;
+  // Standalone lama tidak mengirim 'battle-ready': frame selesai dimuat =
+  // siap. Tanpa ini overlay "Memuat battle…" menutupi battle sampai
+  // timeout/retry/fallback walau battle sebenarnya sudah jalan.
+  frame.onload = () => {
+    if (!battleOpen || battleReady) return;
+    battleReady = true; clearTimeout(battleTimer);
+    $('battle-loading').classList.remove('show');
+    startFrameBattle();
+  };
   if (ASSETS.battleHtml) {
     frame.removeAttribute('srcdoc');
     // Pasang srcdoc pada frame animasi berikutnya, SETELAH pembungkus tampil
@@ -396,6 +924,20 @@ function loadBattleFrame() {
   }, 7000);
 }
 
+// Bonus battle solo: perlengkapan terpasang + Berkah guru + HP tersimpan,
+// sama seperti yang server terapkan di mode online.
+function soloBattleOpts() {
+  const bonus = window.NavEconomy ? NavEconomy.equipBonus(save.equip) : { atk: 0, def: 0 };
+  const b = questPub && questPub.blessing;
+  return {
+    atkBonus: bonus.atk + (b && b.stat === 'atk' ? b.amount : 0),
+    defBonus: bonus.def + (b && b.stat === 'def' ? b.amount : 0),
+    hpBonus: b && b.stat === 'hp' ? b.amount : 0,
+    apGainBonus: b && b.stat === 'apGain' ? b.amount : 0,
+    hp: save.hp || econMaxHp(),
+    name: save.name,
+  };
+}
 function openBattle() {
   if (battleOpen) return;
   battleOpen = true; battleResult = null;
@@ -410,8 +952,8 @@ function openBattle() {
     window.__EMBEDDED_BATTLE__ = true;
     $('battle-frame').style.display = 'none';
     try {
-      if (!window.__battleBooted) { window.__battleBooted = true; window.__bootEmbeddedBattle(); }
-      window.__startBattle(7 + Math.floor(Math.random() * 1000), nextBattleTier);
+      if (!window.__battleBooted) { window.__bootEmbeddedBattle(); window.__battleBooted = true; }
+      window.__startBattle(7 + Math.floor(Math.random() * 1000), nextBattleTier, currentFormation(), soloBattleOpts());
       battleReady = true;
       if (window.__battleAudio) window.__battleAudio.start();
     } catch (err) {
@@ -422,6 +964,29 @@ function openBattle() {
   }
   $('battle-loading').classList.add('show');
   loadBattleFrame();
+}
+// Battle online: server membuat encounter + menjalankan mesin; client
+// hanya mengirim niat aksi dan merender snapshot (battle.js di server).
+function openBattleRemote(data) {
+  battleOpen = true; battleResult = null; remoteBattle = true;
+  battleReady = true; battleTries = 0;
+  $('battle-fallback').classList.remove('show');
+  $('battle-wrap').classList.add('open');
+  if (window.__worldAudio) window.__worldAudio.stopBgm();
+  $('battle-frame').style.display = 'none';
+  try {
+    if (!window.__battleBooted) { window.__bootEmbeddedBattle(); window.__battleBooted = true; }
+    window.__startBattleRemote(data.state, (intent) => {
+      if (!room) return;
+      if (intent.type === 'action') room.send('battleAction', intent);
+      else if (intent.type === 'endPhase') room.send('battleEndPhase', {});
+      else if (intent.type === 'auto') room.send('battleAuto', {});
+    });
+    if (window.__battleAudio) window.__battleAudio.start();
+  } catch (err) {
+    $('battle-fallback').querySelector('div').textContent = 'Battle gagal dimulai: ' + ((err && err.message) || err);
+    $('battle-fallback').classList.add('show');
+  }
 }
 function closeBattle() {
   clearTimeout(battleTimer);
@@ -435,6 +1000,7 @@ function closeBattle() {
   frame.removeAttribute('src'); frame.removeAttribute('srcdoc');
   frame.style.display = '';
   battleOpen = false;
+  remoteBattle = false;
   if (respawnPending) {
     respawnPending = false;
     const sc = window.__worldScene;
@@ -450,28 +1016,74 @@ function closeBattle() {
 }
 $('battle-retry').onclick = () => {
   $('battle-fallback').classList.remove('show');
+  if (typeof window.__bootEmbeddedBattle === 'function') {
+    // Mode sehalaman: mulai ulang battle di dokumen yang sama.
+    battleOpen = false; openBattle(); return;
+  }
   $('battle-loading').classList.add('show');
   battleTries = 0; battleReady = false;
   loadBattleFrame();
 };
-$('battle-abort').onclick = () => { if (battleOpen) closeBattle(); };
+$('battle-abort').onclick = () => {
+  if (!battleOpen) return;
+  // Online: keluar battle = menyerah di server (kalah, bangun di town).
+  if (remoteBattle && room && !battleResult) room.send('battleAbort', {});
+  closeBattle();
+};
 
+// Mode iframe: battle di dalam frame boot dengan seed tetap 7 dan tanpa
+// tingkat musuh. Saat frame siap, mulai ulang dengan seed acak + tingkat
+// dari koin yang ditabrak (normal/miniboss), sama seperti mode sehalaman.
+function startFrameBattle() {
+  try {
+    const w = $('battle-frame').contentWindow;
+    if (w && typeof w.__startBattle === 'function') w.__startBattle(7 + Math.floor(Math.random() * 1000), nextBattleTier, currentFormation(), soloBattleOpts());
+  } catch (err) { /* lintas origin: battle bawaan frame tetap berjalan */ }
+}
+const frameWindow = () => { try { return $('battle-frame').contentWindow; } catch (err) { return null; } };
 window.addEventListener('message', (e) => {
-  const d = e.data || {};
-  if (d.type === 'battle-ready' && battleOpen) {
+  // Hanya terima pesan dari frame battle atau battle sehalaman (jendela ini).
+  if (e.source !== window && e.source !== frameWindow()) return;
+  const d = (e.data && typeof e.data === 'object') ? e.data : {};
+  if (d.type === 'battle-ready' && battleOpen && !battleReady) {
     battleReady = true; clearTimeout(battleTimer);
     $('battle-loading').classList.remove('show');
+    if (e.source !== window) startFrameBattle();
   }
-  if (d.type === 'battle-result' && battleOpen && !battleResult) {
+  if (d.type === 'battle-result' && battleOpen && !remoteBattle && !battleResult && (d.winner === 'P' || d.winner === 'E')) {
     battleReady = true; clearTimeout(battleTimer);
     $('battle-loading').classList.remove('show');
     battleResult = d.winner;
     if (d.winner === 'P') {
-      const bonus = d.tier === 'boss' ? 100 : d.tier === 'miniboss' ? 40 : 0;
-      const gain = 8 * (d.foes || 5) + bonus;
-      save.exp += gain; toast('Kemenangan! +' + gain + ' EXP');
+      // Tier dari koin yang ditabrak (nextBattleTier), bukan klaim frame:
+      // standalone lama tidak mengirim tier, dan klaim tier tidak dipercaya.
+      const bonus = nextBattleTier === 'boss' ? 100 : nextBattleTier === 'miniboss' ? 40 : 0;
+      const foes = Number.isInteger(d.foes) && d.foes >= 1 && d.foes <= 9 ? d.foes : 5;
+      const gain = 8 * foes + bonus;
+      const goldGain = 5 * foes + (nextBattleTier === 'boss' ? 150 : nextBattleTier === 'miniboss' ? 50 : 0);
+      save.exp += gain; save.gold = (save.gold || 0) + goldGain;
+      // Drop + HP persisten solo: tabel yang sama dengan server.
+      let dropText = '';
+      if (window.NavEconomy) {
+        const st = econState();
+        const drops = NavEconomy.rollDrops(nextBattleTier, foes, Math.random);
+        NavEconomy.grantDrops(st, drops);
+        if (Number.isFinite(d.mainHp)) st.hp = Math.max(1, d.mainHp);
+        NavEconomy.applyTo(save, st);
+        if (drops.length) dropText = ' · Drop: ' + drops.map((x) => itemName(x.id) + ' x' + x.qty).join(', ');
+      }
+      toast('Kemenangan! +' + gain + ' EXP · +' + goldGain + ' emas' + dropText, 4200);
+      if (window.NavQuest) {
+        const qr = NavQuest.recordBattleWin(save.quest);
+        if (qr.counted) {
+          save.quest = qr.quest; setQuest(NavQuest.publicQuest(save.quest));
+          setTimeout(() => toast(qr.event === 'quest-wins-done'
+            ? 'Ujian selesai — kembali lapor kepada Surya di Kota Awal'
+            : 'Progres quest: ' + qr.quest.wins + '/' + NavQuest.WINS_NEEDED + ' kemenangan', 3600), 600);
+        }
+      }
     }
-    else { save.exp += 10; respawnPending = true; }
+    else { save.exp += 10; save.hp = econMaxHp(); respawnPending = true; }
     persist(); hudExp();
   }
   if (d.type === 'battle-return' && battleOpen) closeBattle();
@@ -536,800 +1148,928 @@ const WorldAudio = (() => {
 })();
 window.__worldAudio = WorldAudio;
 // Audio hanya boleh mulai setelah gestur pertama (kebijakan browser).
-window.addEventListener('pointerdown', () => { WorldAudio.ac(); WorldAudio.startBgm(); });
-window.addEventListener('keydown', () => { WorldAudio.ac(); WorldAudio.startBgm(); });
-// Tombol bisu di HUD.
+// Selama battle, BGM dunia tidak boleh hidup lagi (tumpang tindih dengan BGM battle).
+const gestureAudio = () => { WorldAudio.ac(); if (!battleOpen) WorldAudio.startBgm(); };
+window.addEventListener('pointerdown', gestureAudio);
+window.addEventListener('keydown', gestureAudio);
+// Tombol bisu di HUD. localStorage bisa melempar (penyimpanan diblokir) —
+// tanpa try/catch seluruh skrip dunia berhenti saat boot.
 {
   const btn = $('hud-mute');
-  const sync = () => { btn.textContent = (localStorage.getItem('mmorpg-muted') === '1') ? '🔇' : '🔊'; };
+  const muted = () => { try { return localStorage.getItem('mmorpg-muted') === '1'; } catch (e) { return false; } };
+  const sync = () => { btn.textContent = muted() ? '🔇' : '🔊'; };
   btn.onclick = () => {
-    const m = localStorage.getItem('mmorpg-muted') === '1';
-    localStorage.setItem('mmorpg-muted', m ? '0' : '1');
+    const m = muted();
+    try { localStorage.setItem('mmorpg-muted', m ? '0' : '1'); } catch (e) {}
     sync();
-    if (m) { WorldAudio.ac(); WorldAudio.startBgm(); WorldAudio.sfx.click(); }
+    if (m && !battleOpen) { WorldAudio.ac(); WorldAudio.startBgm(); WorldAudio.sfx.click(); }
   };
   sync();
 }
 
-const SPEED = 285;
+/* ===================== Dunia Isometric (canvas 2D) =====================
+   Migrasi isometric 2026-12-25: posisi = koordinat GRID float (gx,gy),
+   tile diamond 128x64, depth = gx+gy, collision footprint diamond +
+   occlusion reveal dari shared/isometric.js. Battle/dialog/formasi DOM
+   dan protokol Colyseus tidak berubah; intent tetap vektor layar. */
+const ISO = window.NavIsometric;
+const TW = ISO ? ISO.TILE_W : 128, TH = ISO ? ISO.TILE_H : 64;
+const PROP_KINDS = ['house', 'stall', 'altar', 'lamp', 'banner', 'tree', 'fountain', 'pillar', 'crate', 'sign', 'fence', 'rock'];
+const PROP_H = { house: 300, stall: 215, altar: 190, lamp: 150, banner: 175, tree: 185, fountain: 150, pillar: 150, crate: 62, sign: 78, fence: 46, rock: 72 };
+const GROUND_COL = { 1: ['#69a84f', '#5c9845', '#7ab85c'], 2: ['#cbb489', '#c2ab84', '#d8c49c'], 3: ['#b99a6b', '#a98a5c', '#c8ab7c'], 4: ['#3e8ea8', '#357f99', '#4ea3ba'], 5: ['#e0c896', '#d3b982', '#ecd6a8'], 6: ['#9a7a52', '#8a6c46', '#aa8a60'] };
+const hash2 = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + (s || 0) * 974634211) >>> 0; h = (h ^ (h >> 13)) * 1274126177 >>> 0; return ((h ^ (h >> 16)) >>> 0) / 4294967295; };
+const gridToScreen = (gx, gy) => ISO ? ISO.gridToScreen(gx, gy) : { x: (gx - gy) * TW / 2, y: (gx + gy) * TH / 2 };
+const depthOf = (gx, gy) => gx + gy;
 
-class WorldScene extends Phaser.Scene {
-  constructor() { super('world'); }
+const scene = {
+  ready: false, mapName: 'town', mapDef: MAPS.town, mapData: null,
+  player: { x: 18, y: 20 }, faceDir: 0, gender: APPEARANCE.gender,
+  intentSeq: 0, pendingIntents: [], lastAck: 0, lastSentIntent: null,
+  currentIntent: { dx: 0, dy: 0, dir: 0, anim: 'idle' }, netTimer: 0,
+  remotes: new Map(), monsters: [], npcs: [], mapProps: [],
+  transferring: false, loadingMap: false, portalDest: null, portalArmed: true,
+  encounterPending: false, safeWalk: 3, lastMonsterKind: null,
+  cam: { x: 0, y: 0 }, timeH: 12, rain: false, fog: false,
+  occ: { open: false, r: 0 }, animT: 0, keys: {}, pointer: null,
+  images: {}, mapDataCache: {},
+};
+window.__worldScene = scene;
 
-  // CATATAN: tekstur dimuat manual via Image() — Phaser Loader terbukti menggantung
-  // pada data URI besar di Chromium sandbox verifikasi (uji mentah Image(): 71 ms).
-  create() {
-    window.__bootlog.push('create');
-    window.__worldScene = this;
-    this.loadTexturesThenStart();
-  }
+const canvas = document.createElement('canvas');
+canvas.id = 'iso-canvas';
+canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#79a85e';
+document.getElementById('game').appendChild(canvas);
+const ctx = canvas.getContext('2d');
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
+  scene.dpr = dpr;
+}
+addEventListener('resize', resizeCanvas); resizeCanvas();
 
-  // Map Tiled dimuat via fetch JSON + Image tileset (bukan Phaser Loader,
-  // lihat catatan loader di create()). Hasil parse disimpan per map;
-  // collision client memakai phase1/shared/collision.js yang sama dengan
-  // server. Bila fetch gagal (file://, file hilang): kembalikan null dan
-  // loadMap memakai fallback polos — halaman tidak rusak.
-  async ensureMapData(name) {
-    if (!this.mapDataCache) this.mapDataCache = {};
-    if (name in this.mapDataCache) return this.mapDataCache[name];
-    let result = null;
-    try {
-      const [json] = await Promise.all([
-        fetch(ASSETS.mapJson(name)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-        this.ensureTileset(),
-      ]);
-      result = { json, map: window.NavCollision.parseMap(json, name) };
-      window.__bootlog.push('tiled ' + name + ' ' + result.map.width + 'x' + result.map.height +
-        ' props=' + result.map.props.length + ' blocked=' + result.map.blockedRects.length);
-    } catch (e) {
-      window.__bootlog.push('tiled-error ' + name + ' ' + (e && e.message));
-    }
-    this.mapDataCache[name] = result;
-    return result;
-  }
+// Kontrol waktu/cuaca (Indonesia), di kiri bawah di atas hint.
+const wxBar = document.createElement('div');
+wxBar.className = 'pill';
+wxBar.style.cssText = 'position:fixed;left:10px;bottom:44px;z-index:22;pointer-events:auto;display:flex;gap:6px;align-items:center;font-size:12px';
+wxBar.innerHTML = '<b id="wx-clock">12:00</b>' +
+  ['Fajar', 'Siang', 'Senja', 'Malam'].map((l, i) =>
+    `<button data-h="${[6.5, 12, 18.5, 22][i]}" style="cursor:pointer;border-radius:3px;border:1px solid #c99a3a;background:#3a2720;color:#f6dd9a;padding:3px 7px;font:inherit">${l}</button>`).join('') +
+  '<input id="wx-time" type="range" min="0" max="24" step="0.1" value="12" style="width:90px">' +
+  '<button id="wx-rain" style="cursor:pointer;border-radius:3px;border:1px solid #c99a3a;background:#3a2720;color:#f6dd9a;padding:3px 7px;font:inherit">Hujan</button>' +
+  '<button id="wx-fog" style="cursor:pointer;border-radius:3px;border:1px solid #c99a3a;background:#3a2720;color:#f6dd9a;padding:3px 7px;font:inherit">Kabut</button>';
+document.body.appendChild(wxBar);
+const fmtClock = () => { const h = Math.floor(scene.timeH), m = Math.floor((scene.timeH - h) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
+wxBar.querySelectorAll('button[data-h]').forEach((b) => b.onclick = () => { scene.timeH = +b.dataset.h; $('wx-time').value = scene.timeH; $('wx-clock').textContent = fmtClock(); });
+$('wx-time').oninput = (e) => { scene.timeH = +e.target.value; $('wx-clock').textContent = fmtClock(); };
+$('wx-rain').onclick = () => { scene.rain = !scene.rain; toast(scene.rain ? 'Hujan turun' : 'Hujan reda'); };
+$('wx-fog').onclick = () => { scene.fog = !scene.fog; toast(scene.fog ? 'Kabut turun' : 'Kabut hilang'); };
 
-  async ensureTileset() {
-    if (this.textures.exists('tileset')) return;
-    const img = await new Promise((res, rej) => {
-      const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = ASSETS.tileset;
-    });
-    this.textures.addImage('tileset', img);
-  }
-
-  // Aset lama dihapus 2026-12-12: bila gambar tidak ada, buat placeholder
-  // prosedural agar dunia tetap bisa dimainkan/digerakkan. Ini BUKAN aset
-  // final — tileset/sprite pixel baru menggantikannya pada tier berikutnya.
-  placeholderTexture(key) {
-    if (this.textures.exists(key)) return;
-    const colors = { hero: '#c75a2a', heroDir: '#c75a2a' };
-    const w = (key === 'hero' || key === 'heroDir') ? 448 : 256;
-    const h = w;
-    const tex = this.textures.createCanvas(key, w, h);
-    const ctx = tex.getContext();
-    ctx.fillStyle = colors[key] || '#8a6b42'; ctx.fillRect(0, 0, w, h);
-    if (key === 'hero' || key === 'heroDir') {
-      ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(224, 150, 70, 0, 7); ctx.fill();
-      ctx.fillStyle = '#4a6b84'; ctx.fillRect(154, 220, 140, 170);
-      ctx.fillStyle = '#7a4a2b'; ctx.fillRect(154, 390, 60, 50); ctx.fillRect(234, 390, 60, 50);
-      for (let idx = 0; idx < 19; idx++) tex.add(String(idx), 0, 0, 0, 448, 448);
-    }
-    tex.refresh();
-    window.__bootlog.push('placeholder ' + key);
-  }
-
-  async loadTexturesThenStart() {
-    const jobs = [['hero', ASSETS.atlas], ['heroDir', ASSETS.heroDir]];
-    for (const [key, src] of jobs) {
-      try {
-        const img = await new Promise((res, rej) => {
-          const i = new Image(); i.onload = () => res(i); i.onerror = (e) => rej(e); i.src = src;
-        });
-        window.__bootlog.push('tex ' + key + ' ' + img.naturalWidth + 'x' + img.naturalHeight);
-        if (key === 'hero') {
-          const tex = this.textures.addImage('hero', img);
-          // Sel 448, 5 kolom — urutan sesuai hero-frames-v8.json (ID1-5, jalan 8 frame, cadangan, aksi battle)
-          for (let idx = 0; idx < 19; idx++) {
-            tex.add(String(idx), 0, (idx % 5) * 448, Math.floor(idx / 5) * 448, 448, 448);
-          }
-        } else if (key === 'heroDir') {
-          const tex = this.textures.addImage('heroDir', img);
-          // Sel 448, 5 kolom x 4 baris (atlas arah v3) — 0: idle belakang,
-          // 1-8: jalan belakang, 9: idle samping, 10-17: jalan samping.
-          const total = (img.naturalHeight / 448) * 5;
-          for (let idx = 0; idx < total; idx++) {
-            tex.add(String(idx), 0, (idx % 5) * 448, Math.floor(idx / 5) * 448, 448, 448);
-          }
-        } else {
-          this.textures.addImage(key, img);
-        }
-      } catch (e) { window.__bootlog.push('tex-error ' + key); this.placeholderTexture(key); }
-    }
-    this.startWorld();
-  }
-
-  startWorld() {
-    window.__bootlog.push('startWorld');
-    this.ready = true;
-    const fr = (idxs) => idxs.map((i) => ({ key: 'hero', frame: String(i) }));
-    // Idle diputar yoyo (maju-mundur mengikuti urutan jalur minimax di atlas)
-    // supaya napasnya mulus tanpa lompatan saat putaran mengulang.
-    this.anims.create({ key: 'idle', frames: fr([0, 1, 2, 3, 4]), frameRate: 5, repeat: -1, yoyo: true });
-    // Laju jalan diselaraskan ke kecepatan gerak dunia: lebar langkah terukur
-    // ±156 px/siklus; pada 285 px/s siklus penuh = 0,55 dtk → 8 frame ≈ 14 fps.
-    this.anims.create({ key: 'walk', frames: fr([5, 6, 7, 8, 9, 10, 11, 12]), frameRate: 14, repeat: -1 });
-    const frd = (idxs) => idxs.map((i) => ({ key: 'heroDir', frame: String(i) }));
-    this.anims.create({ key: 'idle-back', frames: frd([0]), frameRate: 5, repeat: -1 });
-    this.anims.create({ key: 'walk-back', frames: frd([1, 2, 3, 4, 5, 6, 7, 8]), frameRate: 14, repeat: -1 });
-    this.anims.create({ key: 'idle-side', frames: frd([9]), frameRate: 5, repeat: -1 });
-    this.anims.create({ key: 'walk-side', frames: frd([10, 11, 12, 13, 14, 15, 16, 17]), frameRate: 14, repeat: -1 });
-
-    // Bayangan kontak: menambatkan karakter ke tanah peta (tanpa ini ia melayang).
-    // Y-SORTING terpadu: depth = base Y (titik pangkal) untuk pemain,
-    // remote, prop, monster. Ground -1000, bayangan -500, HUD DOM di atas.
-    this.playerShadow = this.add.ellipse(0, 0, 44, 12, 0x14200e, 0.34).setDepth(-500);
-    this.player = this.add.sprite(0, 0, 'hero', 0);
-    this.player.setOrigin(0.5, 0.85); // anchor karakter; posisi = kaki/base
-    // Ukuran tampil 100: tinggi karakter ±90 px dunia — jelas di bawah tinggi
-    // pintu rumah (±100-110 px). Pada 150 terbaca ±135 px, pada 120 ±108 px:
-    // dua-duanya masih dinilai Arjuna terlalu besar (2026-11-28/29).
-    this.player.setDisplaySize(100, 100);
-    // Samakan paparan cahaya dengan peta yang terang tersiram matahari.
-    try { this.player.postFX.addColorMatrix().brightness(1.06); } catch (e) { /* renderer Canvas: abaikan */ }
-    this.player.setData('face', 'front');
-    this.player.play('idle');
-
-    this.cursors = this.input.keyboard.createCursorKeys();
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,P,SHIFT');
-    this.faceDir = 0; this.intentSeq = 0; this.pendingIntents = []; this.lastAck = 0; this.transferring = false; this.currentIntent = { dx: 0, dy: 0, dir: 0, anim: 'idle' };
-    this.remotes = new Map();
-    // Tekstur koin monster digambar prosedural (lingkaran berwarna + cincin emas).
-    this.coinKinds = { goblin: [0x2f9e44, 'G'], orc: [0xa0522d, 'O'], skeleton: [0x8d99ae, 'S'], wolf: [0x5d6d7e, 'W'], elite: [0x8e2f26, '★'] };
-    for (const [kind, [col]] of Object.entries(this.coinKinds)) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0xd9a441, 1); g.fillCircle(36, 36, 34);
-      g.fillStyle(col, 1); g.fillCircle(36, 36, 27);
-      g.fillStyle(0xffffff, 0.20); g.fillCircle(27, 26, 11);
-      g.lineStyle(3, 0x8a6420, 1); g.strokeCircle(36, 36, 33);
-      g.generateTexture('coin-' + kind, 72, 72);
-      g.destroy();
-    }
-    // Tekstur prop PLACEHOLDER prosedural per kind dari objek Tiled.
-    // Palet pixel: outline burgundy-brown, atap burgundy, dinding krem,
-    // silver-blue + emas. Bukan aset final — sprite pixel final mengganti
-    // tekstur 'prop-<kind>' ini tanpa mengubah data map/collision/Y-sort.
-    this.makePropTextures();
-    { const gg = this.add.graphics();
-      gg.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.55, 0.55, 0.0, 0.0);
-      gg.fillEllipse(50, 10, 100, 20);
-      gg.generateTexture('propShadow', 100, 20); gg.destroy(); }
-    this.mapProps = [];
-    this.monsters = [];
-    this.safeWalk = 220;
-    this.lastMonsterKind = null;
-    this.portalArmed = true;
-    this.lastX = 0; this.lastY = 0;
-    this.netTimer = 0;
-
-    this.cameras.main.setRoundPixels(true);
-    // Eksperimen pixel-snap ala UNDERSHINE: kamera & objek dirender pada grid piksel
-    // utuh (anti shimmer), lalu kanvas jadi DIGESER sebesar sisa sub-piksel kamera
-    // (applyPixelSlide) supaya gerak tetap halus. Toggle: tombol P / __world.pixelSnap().
-    this.snapOn = true;
-    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.applyPixelSlide, this);
-    this.loadMap('town', MAPS.town.spawn);
-    $('loading').style.display = 'none';
-    connectNet(this);
-
-    // Kait uji otomatis
-    window.__world = {
-      scene: this,
-      map: () => this.mapName,
-      pos: () => ({ x: Math.round(this.player.x), y: Math.round(this.player.y) }),
-      exp: () => save.exp,
-      teleport: (fx, fy) => { this.player.setPosition(fx * this.mapW, fy * this.mapH); },
-      gotoMap: (name) => (room && name !== this.mapName ? transferToMap(this, name, 'portal', MAPS[name].spawn) : this.loadMap(name, MAPS[name].spawn)),
-      room: () => (room ? { name: room.name, roomId: room.roomId, sessionId: room.sessionId, map: netMap } : null),
-      transferring: () => !!this.transferring,
-      forceEncounter: () => { nextBattleTier = 'normal'; this.triggerEncounter(); },
-      facing: () => ({ face: this.player.getData('face'), tex: this.player.texture.key, anim: this.player.anims.currentAnim ? this.player.anims.currentAnim.key : null, flip: this.player.flipX }),
-      dir: () => this.faceDir,
-      intent: () => ({ ...this.currentIntent, seq: this.intentSeq, ack: this.lastAck }),
-      appearance: () => ({ ...APPEARANCE }),
-      trees: () => (this.mapProps ? this.mapProps.filter((o) => o.kind === 'tree').length : 0),
-      props: () => (this.mapProps ? this.mapProps.length : 0),
-      monsters: () => (this.monsters ? this.monsters.length : 0),
-      fences: () => (this.mapProps ? this.mapProps.filter((o) => o.kind === 'fence').length : 0),
-      tiled: () => (this.mapData ? { name: this.mapData.name, props: this.mapData.props.length, blocked: this.mapData.blockedRects.length, encounters: this.mapData.encounters.length } : null),
-      monsterPos: (i) => (this.monsters && this.monsters[i] ? { x: Math.round(this.monsters[i].c.x), y: Math.round(this.monsters[i].c.y) } : null),
-      treeDepth: (i) => { const t = this.mapProps && this.mapProps.filter((o) => o.kind === 'tree')[i]; return t ? t.img.depth : null; },
-      playerDepth: () => this.player.depth,
-      inBattle: () => battleOpen,
-      pixelSnap: (on) => { if (typeof on === 'boolean') this.setPixelSnap(on); return this.snapOn; },
-      snapInfo: () => { const cam = this.cameras.main; return { on: this.snapOn, scrollX: +cam.scrollX.toFixed(2), scrollY: +cam.scrollY.toFixed(2), transform: this.game.canvas ? this.game.canvas.style.transform : '' }; },
-    };
-  }
-
-  // Gambar placeholder prop per kind. Origin tampilan (0.5, 1): pangkal
-  // visual tepat di baseY footprint Tiled, depth = baseY (Y-sorting).
-  makePropTextures() {
-    const OUT = 0x4a2c2a, GOLD = 0xd9a441, CREAM = 0xf2e3c6, SILVER = 0x8fb4d6;
-    const draw = (kind, w, h, fn) => {
-      if (this.textures.exists('prop-' + kind)) return;
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      fn(g, w, h); g.generateTexture('prop-' + kind, w, h); g.destroy();
-    };
-    draw('house', 288, 260, (g, w, h) => {
-      g.fillStyle(CREAM, 1); g.fillRect(24, 110, w - 48, h - 110);
-      g.lineStyle(4, OUT, 1); g.strokeRect(24, 110, w - 48, h - 110);
-      g.fillStyle(0x8e3b34, 1); g.fillTriangle(0, 118, w / 2, 8, w, 118);
-      g.lineStyle(4, OUT, 1); g.strokeTriangle(0, 118, w / 2, 8, w, 118);
-      g.fillStyle(0x6e4525, 1); g.fillRect(w / 2 - 22, h - 84, 44, 84);
-      g.fillStyle(GOLD, 1); g.fillRect(52, 150, 40, 40); g.fillRect(w - 92, 150, 40, 40);
-      g.lineStyle(3, OUT, 1); g.strokeRect(52, 150, 40, 40); g.strokeRect(w - 92, 150, 40, 40);
-    });
-    draw('stall', 216, 180, (g, w, h) => {
-      g.fillStyle(0x8a623c, 1); g.fillRect(16, 108, w - 32, h - 108);
-      g.lineStyle(4, OUT, 1); g.strokeRect(16, 108, w - 32, h - 108);
-      for (let i = 0; i < 6; i++) { g.fillStyle(i % 2 ? CREAM : 0x8e3b34, 1); g.fillRect(i * 36, 28, 36, 64); }
-      g.lineStyle(4, OUT, 1); g.strokeRect(0, 28, w, 64);
-      g.fillStyle(0x6e4525, 1); g.fillRect(20, 92, 10, h - 92); g.fillRect(w - 30, 92, 10, h - 92);
-      g.fillStyle(GOLD, 1); g.fillCircle(60, 96, 12); g.fillCircle(108, 96, 12); g.fillCircle(156, 96, 12);
-    });
-    draw('fountain', 216, 170, (g, w, h) => {
-      g.fillStyle(0x93a3b4, 1); g.fillEllipse(w / 2, h - 34, w - 16, 62);
-      g.lineStyle(4, OUT, 1); g.strokeEllipse(w / 2, h - 34, w - 16, 62);
-      g.fillStyle(0x3e7cb8, 1); g.fillEllipse(w / 2, h - 40, w - 52, 42);
-      g.fillStyle(SILVER, 1); g.fillRect(w / 2 - 10, 44, 20, h - 84);
-      g.fillStyle(0x3e7cb8, 1); g.fillEllipse(w / 2, 42, 84, 26);
-      g.lineStyle(3, OUT, 1); g.strokeEllipse(w / 2, 42, 84, 26);
-      g.fillStyle(GOLD, 1); g.fillCircle(w / 2, 22, 10);
-    });
-    draw('tree', 160, 190, (g, w, h) => {
-      g.fillStyle(0x6e4525, 1); g.fillRect(w / 2 - 9, h - 62, 18, 62);
-      g.fillStyle(0x35602e, 1);
-      g.fillCircle(w / 2, 62, 56); g.fillCircle(38, 96, 38); g.fillCircle(w - 38, 96, 38);
-      g.fillStyle(0x4e7d3a, 1); g.fillCircle(w / 2 - 14, 48, 34); g.fillCircle(w / 2 + 26, 84, 26);
-      g.lineStyle(3, OUT, 0.55); g.strokeCircle(w / 2, 62, 56);
-    });
-    draw('pillar', 72, 175, (g, w, h) => {
-      g.fillStyle(0x93a3b4, 1); g.fillRect(14, 22, w - 28, h - 22);
-      g.lineStyle(4, OUT, 1); g.strokeRect(14, 22, w - 28, h - 22);
-      g.fillStyle(GOLD, 1); g.fillRect(6, 0, w - 12, 24); g.fillRect(6, h - 18, w - 12, 18);
-      g.lineStyle(3, OUT, 1); g.strokeRect(6, 0, w - 12, 24);
-    });
-    draw('crate', 108, 80, (g, w, h) => {
-      g.fillStyle(0x9c7244, 1); g.fillRect(4, 8, w - 8, h - 8);
-      g.lineStyle(4, OUT, 1); g.strokeRect(4, 8, w - 8, h - 8);
-      g.lineBetween(4, 8, w - 4, h); g.lineBetween(w - 4, 8, 4, h);
-    });
-    draw('sign', 64, 90, (g, w, h) => {
-      g.fillStyle(0x6e4525, 1); g.fillRect(w / 2 - 5, 34, 10, h - 34);
-      g.fillStyle(CREAM, 1); g.fillRect(2, 2, w - 4, 38);
-      g.lineStyle(3, OUT, 1); g.strokeRect(2, 2, w - 4, 38);
-      g.fillStyle(OUT, 1); g.fillTriangle(44, 12, 56, 21, 44, 30);
-    });
-    draw('fence', 128, 56, (g, w, h) => {
-      g.fillStyle(0x8a623c, 1); g.fillRect(0, 14, w, 8); g.fillRect(0, 34, w, 8);
-      g.fillStyle(0x77572f, 1);
-      for (const x of [6, 60, 114]) g.fillRect(x, 2, 10, h - 2);
-      g.lineStyle(2, OUT, 0.6); g.strokeRect(0, 14, w, 8);
-    });
-    draw('rock', 128, 90, (g, w, h) => {
-      g.fillStyle(0x93a3b4, 1); g.fillEllipse(w / 2, h - 30, w - 12, 58);
-      g.fillStyle(0xb9c6d4, 1); g.fillEllipse(w / 2 - 18, h - 48, 62, 34);
-      g.lineStyle(4, OUT, 1); g.strokeEllipse(w / 2, h - 30, w - 12, 58);
-    });
-  }
-
-  propVisualWidth(kind, footprintW) {
-    return { tree: 150, house: 288, stall: 216, fountain: 216, pillar: 72,
-      crate: 108, sign: 64, fence: footprintW, rock: footprintW * 1.1 }[kind] || footprintW;
-  }
-
-  async loadMap(name, spawnFrac) {
-    const def = MAPS[name];
-    this.mapName = name; this.mapDef = def;
-    this.mapW = def.w; this.mapH = def.h;
-    const data = await this.ensureMapData(name);
-    this.mapData = data ? data.map : null;
-    if (this.groundLayer) { this.groundLayer.destroy(); this.groundLayer = null; }
-    if (this.bg) { this.bg.destroy(); this.bg = null; }
-    if (data) {
-      // Ground dari tilemap Tiled (Phaser), selalu di bawah semua objek.
-      const key = 'tiled-' + name;
-      if (this.cache.tilemap.exists(key)) this.cache.tilemap.remove(key);
-      this.cache.tilemap.add(key, { format: Phaser.Tilemaps.Formats.TILED_JSON, data: data.json });
-      const tilemap = this.make.tilemap({ key });
-      const tileset = tilemap.addTilesetImage('tileset', 'tileset');
-      this.groundLayer = tilemap.createLayer('ground', tileset, 0, 0);
-      this.groundLayer.setDepth(window.NavCollision ? NavCollision.GROUND_DEPTH : -1000);
-    } else {
-      // Fallback file:// / fetch gagal: ground polos, tanpa collision objek.
-      this.bg = this.add.rectangle(0, 0, def.w, def.h, name === 'field' ? 0x5a8a4a : 0x7a9a5a)
-        .setOrigin(0, 0).setDepth(-1000);
-      toast('Map Tiled tidak termuat — sajikan lewat server http untuk map penuh');
-    }
-    // Props dari objek Tiled: visual placeholder, pangkal di baseY,
-    // depth = baseY (Y-sorting terpadu). Collision-nya footprint yang sama
-    // di shared/collision.js (server + prediksi), bukan body fisika lokal.
-    if (this.mapProps) { for (const o of this.mapProps) { o.img.destroy(); if (o.sh) o.sh.destroy(); } }
-    this.mapProps = [];
-    if (this.mapData) {
-      for (const o of this.mapData.props) {
-        const sh = this.add.image(o.centerX, o.baseY - 2, 'propShadow');
-        sh.setDisplaySize(Math.max(48, o.w * 1.1), 20); sh.setDepth(-500); sh.setAlpha(0.30);
-        const img = this.add.image(o.centerX, o.baseY, 'prop-' + o.kind);
-        img.setOrigin(0.5, 1);
-        img.setDisplaySize(this.propVisualWidth(o.kind, o.w), o.props.displayHeight || 120);
-        img.setFlipX(!!o.props.flip);
-        img.setDepth(window.NavCollision ? NavCollision.ySortDepth(o.baseY) : o.baseY);
-        this.mapProps.push({ img, sh, kind: o.kind, baseY: o.baseY });
-      }
-    }
-    this.cameras.main.setBounds(0, 0, def.w, def.h);
-    this.cameras.main.setZoom(1.5);
-    this.player.setPosition(spawnFrac[0] * def.w, spawnFrac[1] * def.h);
-    this.player.setDepth(this.player.y);
-    const portal = this.mapData && this.mapData.portals[0];
-    if (portal) {
-      this.portalRect = new Phaser.Geom.Rectangle(portal.x, portal.y, portal.w, portal.h);
-      this.portalTo = portal.to;
-      this.portalSpawn = portal.to === 'field' ? [86 / 1920, 531 / 1280] : [1833 / 2048, 576 / 1152];
-    } else {
-      const p = def.portalFallback;
-      this.portalRect = new Phaser.Geom.Rectangle(p.rect[0], p.rect[1], p.rect[2], p.rect[3]);
-      this.portalTo = p.to; this.portalSpawn = p.spawn;
-    }
-    this.portalArmed = false; // harus keluar zona dulu sebelum portal aktif
-    this.safeWalk = 220;
-    this.lastX = this.player.x; this.lastY = this.player.y;
-    this.resetCameraFollow(def);
-    // Monster koin dari zona encounter Tiled (field saja di data map).
-    if (this.monsters) { for (const m of this.monsters) m.c.destroy(); }
-    this.monsters = [];
-    if (this.mapData) {
-      for (const zone of this.mapData.encounters) {
-        for (let i = 0; i < zone.count; i++) this.spawnMonster(zone.kind, zone);
-      }
-    }
-    hudMap(def.label); setMinimap(def);
-  }
-
-  // Satu monster koin muncul di titik acak dalam petak rumput, cukup jauh dari
-  // titik muncul pemain. Ia berkeliaran beberapa langkah secara acak dan
-  // memicu battle bila bersentuhan dengan pemain.
-  spawnMonster(kind, zone) {
-    let x = zone.x + zone.w / 2, y = zone.y + zone.h / 2;
-    for (let tries = 0; tries < 24; tries++) {
-      x = zone.x + 24 + Math.random() * Math.max(1, zone.w - 48);
-      y = zone.y + 24 + Math.random() * Math.max(1, zone.h - 48);
-      if (Math.hypot(x - this.player.x, y - this.player.y) > 260 && !this.monsterBlocked(x, y, zone)) break;
-    }
-    const big = kind === 'elite';
-    const c = this.add.container(x, y);
-    const shadow = this.add.ellipse(0, 0, big ? 54 : 42, 12, 0x14200e, 0.30);
-    const coin = this.add.image(0, -28, 'coin-' + kind).setDisplaySize(big ? 74 : 56, big ? 74 : 56);
-    const letter = this.add.text(0, -28, this.coinKinds[kind][1], {
-      fontFamily: 'Arial Black, Arial, sans-serif', fontSize: big ? '30px' : '25px', color: '#ffffff',
-    }).setOrigin(0.5, 0.55);
-    letter.setShadow(0, 2, 'rgba(0,0,0,.55)', 2);
-    c.add([shadow, coin, letter]);
-    c.setDepth(y); // Y-sorting: depth = base Y, sama seperti pemain/prop
-    this.tweens.add({ targets: [coin, letter], y: '-=5', duration: 650 + Math.random() * 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.monsters.push({ c, kind, zone, mode: 'idle', until: 0, ang: 0, speed: 0, spd: big ? [34, 50] : [50, 85] });
-  }
-
-  monsterBlocked(x, y, zone) {
-    if (zone && (x < zone.x + 16 || y < zone.y + 16 || x > zone.x + zone.w - 16 || y > zone.y + zone.h - 16)) return true;
-    return window.NavCollision && this.mapData
-      ? NavCollision.isBlocked(this.mapData, x, y) : false;
-  }
-
-  hitMonster(m) {
-    this.monsters = this.monsters.filter((o) => o !== m);
-    m.c.destroy();
-    this.lastMonsterKind = m.kind;
-    nextBattleTier = m.kind === 'elite' ? 'miniboss' : 'normal';
-    this.triggerEncounter();
-  }
-
-  inGrass(x, y) { return !!(this.mapData && this.mapData.encounters.some((z) => NavCollision.rectContains(z, x, y))); }
-
-  triggerEncounter() {
-    if (battleOpen || this.mapName !== 'field') return;
-        if (window.__worldAudio) window.__worldAudio.sfx.encounter();
-    this.cameras.main.flash(160, 255, 255, 255);
-    this.time.delayedCall(220, () => openBattle());
-  }
-
-  onBattleClosed() {
-    // Jarak aman berjalan sebelum monster bisa menyentuh lagi, dan monster
-    // yang baru dikalahkan muncul kembali di titik rumput lain.
-    this.safeWalk = 220;
-    if (this.mapName === 'field' && this.lastMonsterKind && this.mapData) {
-      const zone = this.mapData.encounters.find((z) => z.kind === this.lastMonsterKind);
-      if (zone) this.spawnMonster(this.lastMonsterKind, zone);
-      this.lastMonsterKind = null;
-    }
-  }
-
-  // Terapkan tampang sesuai arah hadap sprite: front = atlas hero (menghadap kamera),
-  // back/side = atlas arah. Samping menghadap kanan; kiri cukup dibalik (flipX).
-  poseFor(spr, moving) {
-    const face = spr.getData('face') || 'front';
-    const texKey = face === 'front' ? 'hero' : 'heroDir';
-    const anim = face === 'front' ? (moving ? 'walk' : 'idle')
-      : face === 'back' ? (moving ? 'walk-back' : 'idle-back')
-      : (moving ? 'walk-side' : 'idle-side');
-    if (spr.texture.key !== texKey) spr.setTexture(texKey, '0');
-    spr.setFlipX(face === 'side' ? !!spr.getData('flip') : false);
-    if (!spr.anims.currentAnim || spr.anims.currentAnim.key !== anim) spr.play(anim);
-  }
-
-  setPixelSnap(on) {
-    this.snapOn = !!on;
-    const cam = this.cameras.main;
-    cam.setRoundPixels(this.snapOn);
-    if (this.snapOn) {
-      cam.stopFollow();
-      const hw = 530 / cam.zoom, hh = 330 / cam.zoom;
-      this.camFX = cam.scrollX + hw; this.camFY = cam.scrollY + hh;
-    } else {
-      cam.startFollow(this.player, false, 0.12, 0.12);
-      if (this.game.canvas) this.game.canvas.style.transform = '';
-    }
-    toast(this.snapOn ? 'Pixel-snap AKTIF — kamera grid utuh + geser sub-piksel' : 'Pixel-snap MATI — kamera bebas (perbandingan)');
-  }
-
-  // Pasang kamera untuk peta yang baru dimuat. Mode snap: ikatan manual — posisi
-  // kamera fraksional disimpan di camFX/camFY dan langsung menempel ke pemain
-  // (tanpa sapuan lerp menyeberangi peta). Mode bebas: follow Phaser biasa.
-  resetCameraFollow(def) {
-    const cam = this.cameras.main;
-    if (this.snapOn) {
-      cam.stopFollow();
-      const hw = 530 / cam.zoom, hh = 330 / cam.zoom;
-      this.camFX = Phaser.Math.Clamp(this.player.x, hw, Math.max(hw, def.w - hw));
-      this.camFY = Phaser.Math.Clamp(this.player.y, hh, Math.max(hh, def.h - hh));
-      cam.setScroll(Math.round(this.camFX - hw), Math.round(this.camFY - hh));
-    } else {
-      cam.startFollow(this.player, false, 0.12, 0.12);
-    }
-  }
-
-  // Geser kanvas jadi sebesar sisa sub-piksel kamera (pola UNDERSHINE): konten yang
-  // dirender pada scroll bulat dikembalikan ke posisi fraksional sebenarnya lewat
-  // translasi murni gambar akhir — tepi tidak pernah memilih piksel baru.
-  applyPixelSlide() {
-    const cam = this.cameras.main, cv = this.game.canvas;
-    if (!cv) return;
-    if (!this.snapOn || this.camFX === undefined) { if (cv.style.transform) cv.style.transform = ''; return; }
-    const hw = 530 / cam.zoom, hh = 330 / cam.zoom;
-    const fx = this.camFX - (cam.scrollX + hw);
-    const fy = this.camFY - (cam.scrollY + hh);
-    const fit = (cv.clientWidth || 1060) / 1060;
-    cv.style.transform = `translate(${(-fx * cam.zoom * fit).toFixed(2)}px, ${(-fy * cam.zoom * fit).toFixed(2)}px)`;
-  }
-
-  update(time, delta) {
-    // create() versi async: update() dipanggil Phaser sebelum startWorld selesai —
-    // tanpa penjaga ini ia melempar error dan membunuh loop RAF secara permanen.
-    if (!this.ready) return;
-    const p = this.player;
-    if (battleOpen) { return; }
-    if (this.transferring) { this.poseFor(p, false); return; }
-    if (window.__formasiOpen) { this.poseFor(p, false); return; }
-
-    // --- Input gerak ---
-    let vx = 0, vy = 0;
-    const k = this.keys, c = this.cursors;
-    if (Phaser.Input.Keyboard.JustDown(k.P)) this.setPixelSnap(!this.snapOn);
-    if (k.A.isDown || c.left.isDown) vx -= 1;
-    if (k.D.isDown || c.right.isDown) vx += 1;
-    if (k.W.isDown || c.up.isDown) vy -= 1;
-    if (k.S.isDown || c.down.isDown) vy += 1;
-    if (vx === 0 && vy === 0 && this.input.activePointer.isDown) {
-      const wp = this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
-      const dx = wp.x - p.x, dy = wp.y - p.y;
-      if (Math.hypot(dx, dy) > 10) { vx = dx; vy = dy; }
-    }
-    // Tier 1: input 8 arah. Pointer dikuantisasi ke 8 arah sheet agar intent
-    // client, prediksi, dan simulasi server selalu sepakat soal arah.
-    const M = window.NavMovement;
-    const len = Math.hypot(vx, vy);
-    const running = !!(k.SHIFT && k.SHIFT.isDown);
-    if (len > 0) {
-      const dir = M ? M.dirFromVector(vx, vy, this.faceDir) : this.faceDir;
-      const v = M ? M.DIR_VECTORS[dir] : { x: vx / len, y: vy / len };
-      const speed = M ? (running ? M.RUN_SPEED : M.WALK_SPEED) : SPEED;
-      // Prediksi lokal dengan collision yang SAMA dengan server
-      // (shared/collision.js + JSON Tiled yang sama): client bergerak
-      // sekarang, server mengoreksi via ack bila ada selisih.
-      const dtSec = Math.min(delta, 50) / 1000;
-      const next = (window.NavCollision && this.mapData)
-        ? NavCollision.stepWithCollision(this.mapData, p, v.x, v.y, speed, dtSec)
-        : (M ? M.stepPosition(p, { dx: v.x, dy: v.y, anim: running ? 'run' : 'walk' }, dtSec, M.BOUNDS[this.mapName]) : p);
-      p.setPosition(next.x, next.y);
-      this.faceDir = dir;
-      this.currentIntent = { dx: v.x, dy: v.y, dir, anim: running ? 'run' : 'walk' };
-      // Sprite lama hanya front/back/side: S/SE/SW=front, N/NE/NW=back, E/W=side.
-      if (dir === 2 || dir === 6) { p.setData('face', 'side'); p.setData('flip', dir === 6); }
-      else p.setData('face', (dir === 3 || dir === 4 || dir === 5) ? 'back' : 'front');
-      this.poseFor(p, true);
-    } else {
-      this.currentIntent = { dx: 0, dy: 0, dir: this.faceDir, anim: 'idle' };
-      this.poseFor(p, false);
-    }
-    // Kamera manual saat pixel-snap aktif: kejar posisi pemain yang dibatasi tepi
-    // peta dengan lerp yang sama seperti follow lama (0,12), simpan fraksinya,
-    // berikan scroll BULAT ke renderer. Sisanya digeser oleh applyPixelSlide.
-    if (this.snapOn && this.camFX !== undefined) {
-      const cam = this.cameras.main, def = this.mapDef;
-      const hw = 530 / cam.zoom, hh = 330 / cam.zoom;
-      const tx = Phaser.Math.Clamp(p.x, hw, Math.max(hw, def.w - hw));
-      const ty = Phaser.Math.Clamp(p.y, hh, Math.max(hh, def.h - hh));
-      this.camFX += (tx - this.camFX) * 0.12;
-      this.camFY += (ty - this.camFY) * 0.12;
-      cam.setScroll(Math.round(this.camFX - hw), Math.round(this.camFY - hh));
-    }
-    // Y-SORTING terpadu: depth = base Y (titik pangkal/kaki, anchor
-    // 0.5/0.85). Di belakang prop -> tertutup prop; di depan -> di atasnya.
-    p.setDepth(window.NavCollision ? NavCollision.ySortDepth(p.y) : p.y);
-    this.playerShadow.setPosition(p.x + 2, p.y);
-    this.playerShadow.setDepth(-500);
-
-    // --- Portal (room per map) ---
-    // Online: keluar room map ini, masuk room map tujuan (entry 'portal').
-    // Solo (tanpa server): cukup ganti map lokal seperti sebelumnya.
-    const inPortal = this.portalRect.contains(p.x, p.y);
-    if (!inPortal) this.portalArmed = true;
-    else if (this.portalArmed) {
-      this.portalArmed = false;
-      const dest = { to: this.portalTo, spawn: this.portalSpawn };
-      if (window.__worldAudio) window.__worldAudio.sfx.portal();
-      if (room) {
-        transferToMap(this, dest.to, 'portal', dest.spawn);
-      } else {
-        this.cameras.main.fadeOut(220, 0, 0, 0);
-        this.time.delayedCall(240, async () => {
-          await this.loadMap(dest.to, dest.spawn);
-          this.cameras.main.fadeIn(220, 0, 0, 0);
-        });
-      }
-      return;
-    }
-
-    // --- Monster koin: berjalan aman dulu, lalu monster berkeliaran acak ---
-    const moved = Math.hypot(p.x - this.lastX, p.y - this.lastY);
-    this.lastX = p.x; this.lastY = p.y;
-    if (this.mapName === 'field' && moved > 0 && this.safeWalk > 0) this.safeWalk -= moved;
-    if (this.mapName === 'field' && this.monsters && this.monsters.length) {
-      const dt = Math.min(delta, 50) / 1000;
-      for (const m of this.monsters) {
-        if (time > m.until) {
-          if (m.mode === 'walk') { m.mode = 'idle'; m.until = time + 900 + Math.random() * 1600; }
-          else {
-            m.mode = 'walk'; m.ang = Math.random() * Math.PI * 2;
-            m.speed = m.spd[0] + Math.random() * (m.spd[1] - m.spd[0]); m.until = time + 700 + Math.random() * 1100;
-          }
-        }
-        if (m.mode === 'walk') {
-          const dx = Math.cos(m.ang) * m.speed * dt, dy = Math.sin(m.ang) * m.speed * dt;
-          if (!this.monsterBlocked(m.c.x + dx, m.c.y, m.zone)) m.c.x += dx;
-          if (!this.monsterBlocked(m.c.x, m.c.y + dy, m.zone)) m.c.y += dy;
-        }
-        m.c.setDepth(m.c.y); // Y-sort base Y
-        if (this.safeWalk <= 0 && Math.hypot(p.x - m.c.x, p.y - m.c.y) < 38) {
-          this.hitMonster(m);
-          return;
-        }
-      }
-    }
-
-    // --- Sinkronisasi jaringan (Tier 1: intent, bukan posisi) ---
-    this.netTimer += delta;
-    if (room && this.netTimer >= 50) {
-      this.netTimer = 0;
-      const seq = ++this.intentSeq;
-      const intent = { seq, dx: this.currentIntent.dx, dy: this.currentIntent.dy,
-        dir: this.currentIntent.dir, anim: this.currentIntent.anim };
-      this.pendingIntents.push(intent);
-      if (this.pendingIntents.length > 40) this.pendingIntents.splice(0, this.pendingIntents.length - 40);
-      room.send('intent', intent);
-    }
-    // Rekonsiliasi: posisi server pada ack terakhir + replay intent yang
-    // belum di-ack. Error >120px = snap, selain itu koreksi halus.
-    if (room && room.state && room.state.players) {
-      const me = room.state.players.get(room.sessionId);
-      if (me && me.map === this.mapName && me.ack > this.lastAck) {
-        this.lastAck = me.ack;
-        this.pendingIntents = this.pendingIntents.filter((i) => i.seq > me.ack);
-        let px = me.x, py = me.y;
-        if (window.NavMovement) {
-          for (const i of this.pendingIntents) {
-            const n = (window.NavCollision && this.mapData)
-              ? NavCollision.stepWithCollision(this.mapData, { x: px, y: py }, i.dx, i.dy,
-                  NavMovement.speedForAnim(i.anim), 0.05)
-              : NavMovement.stepPosition({ x: px, y: py }, i, 0.05, NavMovement.BOUNDS[this.mapName]);
-            px = n.x; py = n.y;
-          }
-        }
-        const err = Math.hypot(px - p.x, py - p.y);
-        if (err > 120) p.setPosition(px, py);
-        else if (err > 2) p.setPosition(p.x + (px - p.x) * 0.2, p.y + (py - p.y) * 0.2);
-      }
-    }
-    // Interpolasi pemain lain. Room per map: semua pemain di room ini berada
-    // di map yang sama dengan kita — pemain map lain tidak pernah diterima.
-    if (room && !this.transferring) {
-      room.state.players.forEach((rp, id) => {
-        if (id === room.sessionId) return;
-        const spr = this.remotes.get(id);
-        if (!spr) return;
-        const rsh = spr.getData('shadow');
-        {
-          // Interpolasi menuju posisi server; dir/anim dari state server.
-          const rdx = rp.x - spr.x, rdy = rp.y - spr.y;
-          const rMoving = rp.anim ? rp.anim !== 'idle' : Math.hypot(rdx, rdy) > 1.2;
-          const rdir = Number.isInteger(rp.dir) ? rp.dir : 0;
-          if (rdir === 2 || rdir === 6) { spr.setData('face', 'side'); spr.setData('flip', rdir === 6); }
-          else spr.setData('face', (rdir === 3 || rdir === 4 || rdir === 5) ? 'back' : 'front');
-          if (Math.hypot(rdx, rdy) > 160) { spr.x = rp.x; spr.y = rp.y; }
-          else { spr.x += rdx * 0.18; spr.y += rdy * 0.18; }
-          this.poseFor(spr, rMoving);
-          // Penampilan sebagai data: tint rambut/outfit + label Graha.
-          const tint = rp.outfit === 'mannequin' ? 0xbfbfbf : (HAIR_TINTS[rp.hairColor] || 0xa9c9ff);
-          if (spr.tintTopLeft !== tint) spr.setTint(tint);
-          const lbl = spr.getData('label');
-          if (lbl && window.NavMovement) {
-            const txt = rp.name + ' · ' + (NavMovement.GRAHA[rp.graha] || '');
-            if (lbl.text !== txt) lbl.setText(txt);
-          }
-          spr.setDepth(spr.y); // Y-sort base Y, sama seperti pemain/prop
-          if (rsh) { rsh.setPosition(spr.x + 2, spr.y); rsh.setDepth(-500); }
-          const label = spr.getData('label');
-          if (label) { label.setPosition(spr.x, spr.y - 96); label.setDepth(spr.y + 1); }
-        }
-      });
-    }
-  }
-
+const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+async function loadAssets() {
+  const jobs = [
+    ['idle', ASSETS.idleSheet], ['idleF', ASSETS.idleFemaleSheet],
+    ['walk', ASSETS.walkSheet], ['walkF', ASSETS.walkFemaleSheet],
+  ];
+  for (const [k, src] of jobs) { try { scene.images[k] = await loadImg(src); } catch (e) { window.__bootlog.push('tex-error ' + k); } }
+  if (scene.images.idle) setAvatarFromHero(scene.images.idle);
+  await Promise.all(PROP_KINDS.map(async (kind) => {
+    try { scene.images['prop-' + kind] = await loadImg(ASSETS.prop(kind)); }
+    catch (e) { window.__bootlog.push('tex-error prop-' + kind); }
+  }));
+  window.__bootlog.push('iso-assets');
 }
 
-/* ===================== Jaringan (Colyseus room per map, fallback solo) =====================
-   Aturan: 1 map open world = 1 room. Client join room bernama sama dengan
-   map-nya ('town' lalu 'field' lewat portal). Semua pemain semap ada di room
-   yang sama dan bisa bertemu; pemain map lain tidak pernah diterima client ini.
-   Pindah map = leave room asal + join room tujuan dengan entry 'portal';
-   nama + penampilan (APPEARANCE) dibawa lagi, posisi ditentukan server. */
+const mapUrl = (name) => ASSETS.mapJson(name);
+async function ensureMapData(name) {
+  if (name in scene.mapDataCache) return scene.mapDataCache[name];
+  let result = null;
+  try {
+    const json = ASSETS.mapData ? JSON.parse(JSON.stringify(ASSETS.mapData(name)))
+      : await fetch(mapUrl(name)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    result = { json, map: window.NavCollision.parseMap(json, name) };
+    window.__bootlog.push('iso-map ' + name + ' ' + result.map.width + 'x' + result.map.height + ' props=' + result.map.props.length);
+  } catch (e) { window.__bootlog.push('iso-map-error ' + name + ' ' + (e && e.message)); }
+  scene.mapDataCache[name] = result;
+  return result;
+}
+
+scene.loadMap = async function (name, spawn) {
+  const token = (scene.mapLoadToken = (scene.mapLoadToken || 0) + 1);
+  scene.loadingMap = true;
+  try {
+    const data = await ensureMapData(name);
+    if (token !== scene.mapLoadToken) return;
+    buildMap(name, spawn, data);
+  } finally { if (token === scene.mapLoadToken) scene.loadingMap = false; }
+};
+
+function spawnGrid(name, spawn) {
+  const def = MAPS[name];
+  if (Array.isArray(spawn) && spawn.length === 2) {
+    // Nilai <=1 = fraksi lama; selain itu koordinat grid langsung.
+    if (spawn[0] <= 1 && spawn[1] <= 1) return { x: spawn[0] * def.w, y: spawn[1] * def.h };
+    return { x: spawn[0], y: spawn[1] };
+  }
+  return { x: def.spawn[0], y: def.spawn[1] };
+}
+
+function buildMap(name, spawn, data) {
+  const def = MAPS[name];
+  scene.mapName = name; scene.mapDef = def;
+  scene.mapData = data ? data.map : null;
+  scene.mapProps = scene.mapData ? scene.mapData.props : [];
+  const sp = spawnGrid(name, spawn);
+  scene.player.x = sp.x; scene.player.y = sp.y;
+  const portal = scene.mapData && scene.mapData.portals[0];
+  scene.portalRect = portal ? { gx: portal.gx, gy: portal.gy, w: portal.w, h: portal.h } : null;
+  scene.portalTo = portal ? portal.to : (name === 'town' ? 'field' : 'town');
+  scene.portalSpawn = scene.portalTo === 'field' ? [3, 20] : [32, 18];
+  scene.portalArmed = false;
+  scene.safeWalk = 3;
+  scene.lastX = sp.x; scene.lastY = sp.y;
+  const c = gridToScreen(sp.x, sp.y); scene.cam.x = c.x; scene.cam.y = c.y;
+  scene.monsters = [];
+  if (scene.mapData) for (const zone of scene.mapData.encounters)
+    for (let i = 0; i < zone.count; i++) spawnMonster(zone.kind, zone);
+  scene.npcs = window.NavEvents ? NavEvents.npcsForMap(name).map((npc) => ({ npc, x: npc.x, y: npc.y })) : [];
+  hudMap(def.label); setMinimap(def);
+}
+
+const COIN = { goblin: ['#2f9e44', 'G'], orc: ['#a0522d', 'O'], skeleton: ['#8d99ae', 'S'], wolf: ['#5d6d7e', 'W'], elite: ['#8e2f26', '★'] };
+function monsterBlocked(x, y, zone) {
+  if (zone && (x < zone.gx + 0.4 || y < zone.gy + 0.4 || x > zone.gx + zone.w - 0.4 || y > zone.gy + zone.h - 0.4)) return true;
+  return !!(window.NavCollision && scene.mapData && NavCollision.isBlocked(scene.mapData, x, y));
+}
+function spawnMonster(kind, zone) {
+  let x = zone.gx + zone.w / 2, y = zone.gy + zone.h / 2;
+  for (let t = 0; t < 24; t++) {
+    x = zone.gx + 0.6 + Math.random() * Math.max(0.1, zone.w - 1.2);
+    y = zone.gy + 0.6 + Math.random() * Math.max(0.1, zone.h - 1.2);
+    if (Math.hypot(x - scene.player.x, y - scene.player.y) > 5 && !monsterBlocked(x, y, zone)) break;
+  }
+  scene.monsters.push({ x, y, kind, zone, mode: 'idle', until: 0, ang: 0, speed: 0, phase: Math.random() * 7 });
+}
+function triggerEncounter() {
+  if (battleOpen || scene.encounterPending || scene.mapName !== 'field') return;
+  scene.encounterPending = true;
+  if (window.__worldAudio) window.__worldAudio.sfx.encounter();
+  scene.flash = 1;
+  if (room) {
+    // Online: encounter dibuat server dari posisi otoritatif + zona;
+    // battle dibuka saat 'battleStart' tiba, ditolak -> 'battleError'.
+    room.send('encounter', {});
+    setTimeout(() => {
+      if (scene.encounterPending && !battleOpen) {
+        scene.encounterPending = false; scene.safeWalk = 3;
+        toast('Encounter tidak direspons server — coba lagi');
+      }
+    }, 4000);
+    return;
+  }
+  setTimeout(() => { scene.encounterPending = false; openBattle(); }, 220);
+}
+scene.onBattleClosed = function () {
+  scene.safeWalk = 3;
+  if (scene.mapName === 'field' && scene.lastMonsterKind && scene.mapData) {
+    const zone = scene.mapData.encounters.find((z) => z.kind === scene.lastMonsterKind);
+    if (zone) spawnMonster(scene.lastMonsterKind, zone);
+    scene.lastMonsterKind = null;
+  }
+};
+scene.setIdleIntent = function () {
+  const ci = scene.currentIntent;
+  if (ci && ci.anim === 'idle' && ci.dir === scene.faceDir) return;
+  scene.currentIntent = { dx: 0, dy: 0, dir: scene.faceDir, anim: 'idle' };
+};
+scene.syncIntent = function (delta) {
+  if (!room) return;
+  scene.netTimer = Math.min((scene.netTimer || 0) + delta, 100);
+  if (scene.netTimer < 50) return;
+  const ci = scene.currentIntent, last = scene.lastSentIntent;
+  const changed = !last || last.dx !== ci.dx || last.dy !== ci.dy || last.dir !== ci.dir || last.anim !== ci.anim;
+  if (!changed && ci.anim === 'idle') return;
+  scene.netTimer -= 50;
+  const intent = { seq: ++scene.intentSeq, dx: ci.dx, dy: ci.dy, dir: ci.dir, anim: ci.anim };
+  scene.lastSentIntent = intent;
+  scene.pendingIntents.push(intent);
+  if (scene.pendingIntents.length > 40) scene.pendingIntents.splice(0, scene.pendingIntents.length - 40);
+  room.send('intent', intent);
+};
+function holdStill(delta) { scene.setIdleIntent(); scene.syncIntent(delta); }
+
+// ---------- Input ----------
+addEventListener('keydown', (e) => {
+  scene.keys[e.code] = true;
+  if (e.code === 'KeyE' && scene.nearNpc && !dialogOpen && !battleOpen) interactNpc(scene.nearNpc.id);
+});
+addEventListener('keyup', (e) => { scene.keys[e.code] = false; });
+canvas.addEventListener('pointerdown', (e) => {
+  scene.pointer = { x: e.clientX, y: e.clientY };
+  // Klik NPC terdekat di layar = bicara.
+  for (const n of scene.npcs) {
+    const s = worldToScreen(n.x, n.y);
+    if (Math.hypot(e.clientX - s.x, e.clientY - (s.y - 60)) < 46) {
+      if (Math.hypot(scene.player.x - n.npc.x, scene.player.y - n.npc.y) <= NavEvents.INTERACT_RADIUS) interactNpc(n.npc.id);
+      else toast('Dekati ' + n.npc.name + ' untuk bicara');
+      scene.pointer = null; return;
+    }
+  }
+});
+addEventListener('pointermove', (e) => { if (scene.pointer) { scene.pointer.x = e.clientX; scene.pointer.y = e.clientY; } });
+addEventListener('pointerup', () => { scene.pointer = null; });
+
+function worldToScreen(gx, gy) {
+  const s = gridToScreen(gx, gy);
+  return { x: s.x - scene.cam.x + innerWidth / 2, y: s.y - scene.cam.y + innerHeight / 2 };
+}
+
+// ---------- Update ----------
+let lastT = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const delta = Math.min(now - lastT, 50); lastT = now;
+  if (!scene.ready) return;
+  update(delta / 1000, delta, now);
+  render(now / 1000);
+}
+function update(dt, deltaMs, now) {
+  scene.animT += dt;
+  const p = scene.player;
+  if (battleOpen || scene.encounterPending || scene.transferring || scene.loadingMap || scene.portalDest || window.__formasiOpen || dialogOpen) {
+    holdStill(deltaMs); return;
+  }
+  // NPC prompt
+  scene.nearNpc = null;
+  if (window.NavEvents) for (const n of scene.npcs)
+    if (Math.hypot(p.x - n.npc.x, p.y - n.npc.y) <= NavEvents.INTERACT_RADIUS) { scene.nearNpc = n.npc; break; }
+  const prompt = $('npc-prompt');
+  if (scene.nearNpc && !dialogOpen) { prompt.textContent = 'E — Bicara dengan ' + scene.nearNpc.name; prompt.style.display = 'block'; }
+  else prompt.style.display = 'none';
+
+  let vx = 0, vy = 0; const k = scene.keys;
+  if (k.KeyA || k.ArrowLeft) vx -= 1;
+  if (k.KeyD || k.ArrowRight) vx += 1;
+  if (k.KeyW || k.ArrowUp) vy -= 1;
+  if (k.KeyS || k.ArrowDown) vy += 1;
+  if (vx === 0 && vy === 0 && scene.pointer) {
+    const s = worldToScreen(p.x, p.y);
+    const dx = scene.pointer.x - s.x, dy = scene.pointer.y - s.y;
+    if (Math.hypot(dx, dy) > 14) { vx = dx; vy = dy; }
+  }
+  const M = window.NavMovement;
+  const running = !!(k.ShiftLeft || k.ShiftRight);
+  scene.moving = false; scene.running = running;
+  if (Math.hypot(vx, vy) > 0 && M) {
+    const dir = M.dirFromVector(vx, vy, scene.faceDir);
+    const v = M.DIR_VECTORS[dir];
+    const speed = running ? M.RUN_SPEED : M.WALK_SPEED;
+    const next = (ISO && scene.mapData) ? ISO.stepGrid(scene.mapData, p, v.x, v.y, speed, dt)
+      : M.stepPosition(p, { dx: v.x, dy: v.y, anim: running ? 'run' : 'walk' }, dt, M.BOUNDS[scene.mapName]);
+    p.x = next.x; p.y = next.y;
+    scene.faceDir = dir; scene.moving = true;
+    scene.currentIntent = { dx: v.x, dy: v.y, dir, anim: running ? 'run' : 'walk' };
+  } else scene.setIdleIntent();
+
+  // Kamera ikuti (lerp), clamp ke batas layar map.
+  const target = gridToScreen(p.x, p.y);
+  scene.cam.x += (target.x - scene.cam.x) * 0.12;
+  scene.cam.y += (target.y - scene.cam.y) * 0.12;
+
+  // Portal
+  const r = scene.portalRect;
+  const inPortal = r && p.x >= r.gx && p.x <= r.gx + r.w && p.y >= r.gy && p.y <= r.gy + r.h;
+  if (!inPortal) scene.portalArmed = true;
+  else if (scene.portalArmed) {
+    scene.portalArmed = false;
+    const dest = { to: scene.portalTo, spawn: scene.portalSpawn };
+    if (window.__worldAudio) window.__worldAudio.sfx.portal();
+    if (room) {
+      scene.portalDest = dest;
+      room.send('portal', { to: dest.to });
+      setTimeout(() => { if (scene.portalDest === dest) { scene.portalDest = null; toast('Portal tidak merespons — coba lagi'); } }, 3000);
+    } else {
+      scene.loadingMap = true; scene.fade = 1;
+      setTimeout(async () => { await scene.loadMap(dest.to, dest.spawn); scene.fade = 0; }, 240);
+    }
+    return;
+  }
+
+  // Monster koin
+  const moved = Math.hypot(p.x - scene.lastX, p.y - scene.lastY);
+  scene.lastX = p.x; scene.lastY = p.y;
+  if (scene.mapName === 'field' && moved > 0 && scene.safeWalk > 0) scene.safeWalk -= moved;
+  if (scene.mapName === 'field') {
+    for (const m of scene.monsters) {
+      if (now > m.until) {
+        if (m.mode === 'walk') { m.mode = 'idle'; m.until = now + 900 + Math.random() * 1600; }
+        else { m.mode = 'walk'; m.ang = Math.random() * Math.PI * 2; m.speed = 0.7 + Math.random() * 0.6; m.until = now + 700 + Math.random() * 1100; }
+      }
+      if (m.mode === 'walk') {
+        const dx = Math.cos(m.ang) * m.speed * dt, dy = Math.sin(m.ang) * m.speed * dt;
+        if (!monsterBlocked(m.x + dx, m.y, m.zone)) m.x += dx;
+        if (!monsterBlocked(m.x, m.y + dy, m.zone)) m.y += dy;
+      }
+      if (scene.safeWalk <= 0 && Math.hypot(p.x - m.x, p.y - m.y) < 0.55) {
+        scene.monsters = scene.monsters.filter((o) => o !== m);
+        scene.lastMonsterKind = m.kind;
+        nextBattleTier = m.kind === 'elite' ? 'miniboss' : 'normal';
+        triggerEncounter(); return;
+      }
+    }
+  }
+
+  scene.syncIntent(deltaMs);
+  // Rekonsiliasi (satuan grid): snap >1.8, koreksi halus selain itu.
+  if (room && room.state && room.state.players) {
+    const me = room.state.players.get(room.sessionId);
+    if (me && me.map === scene.mapName && me.ack > scene.lastAck) {
+      scene.lastAck = me.ack;
+      scene.pendingIntents = scene.pendingIntents.filter((i) => i.seq > me.ack);
+      let px = me.x, py = me.y;
+      for (const i of scene.pendingIntents) {
+        const n = (ISO && scene.mapData) ? ISO.stepGrid(scene.mapData, { x: px, y: py }, i.dx, i.dy, NavMovement.speedForAnim(i.anim), 0.05)
+          : NavMovement.stepPosition({ x: px, y: py }, i, 0.05, NavMovement.BOUNDS[scene.mapName]);
+        px = n.x; py = n.y;
+      }
+      const err = Math.hypot(px - p.x, py - p.y);
+      if (err > 1.8) { p.x = px; p.y = py; }
+      else if (err > 0.03) { p.x += (px - p.x) * 0.2; p.y += (py - p.y) * 0.2; }
+    } else if (me && me.map === scene.mapName && scene.currentIntent.anim === 'idle' && !scene.pendingIntents.length && me.anim === 'idle') {
+      const ex = me.x - p.x, ey = me.y - p.y;
+      if (Math.hypot(ex, ey) > 1.8) { p.x = me.x; p.y = me.y; }
+      else if (Math.hypot(ex, ey) > 0.004) { p.x += ex * 0.2; p.y += ey * 0.2; }
+    }
+    // Remote interpolation
+    if (!scene.transferring) room.state.players.forEach((rp, id) => {
+      if (id === room.sessionId) return;
+      const spr = scene.remotes.get(id); if (!spr) return;
+      const dx = rp.x - spr.x, dy = rp.y - spr.y;
+      if (Math.hypot(dx, dy) > 2.5) { spr.x = rp.x; spr.y = rp.y; }
+      else { spr.x += dx * 0.18; spr.y += dy * 0.18; }
+      spr.dir = Number.isInteger(rp.dir) ? rp.dir : 0;
+      spr.anim = rp.anim || 'idle'; spr.name = rp.name; spr.graha = rp.graha;
+      spr.gender = rp.gender || 'male'; spr.outfit = rp.outfit;
+    });
+  }
+}
+
+// ---------- Render ----------
+function diamondPath(cx, cy, w, h) {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h / 2); ctx.lineTo(cx + w / 2, cy); ctx.lineTo(cx, cy + h / 2); ctx.lineTo(cx - w / 2, cy);
+  ctx.closePath();
+}
+function drawTile(gx, gy, kind, t) {
+  const s = worldToScreen(gx + 0.5, gy + 0.5);
+  if (s.x < -TW || s.y < -TH * 2 || s.x > innerWidth + TW || s.y > innerHeight + TH * 2) return;
+  const cols = GROUND_COL[kind] || GROUND_COL[1];
+  const v = hash2(gx, gy, 1);
+  diamondPath(s.x, s.y, TW + 2, TH + 2);
+  ctx.fillStyle = cols[v < 0.33 ? 0 : v < 0.66 ? 1 : 2];
+  ctx.fill();
+  ctx.save(); diamondPath(s.x, s.y, TW, TH); ctx.clip();
+  // Painterly: bercak warna besar lembut per tile (deterministik).
+  for (let i = 0; i < 3; i++) {
+    const bx = s.x + (hash2(gx, gy, 70 + i) - 0.5) * TW * 0.7;
+    const by = s.y + (hash2(gx, gy, 80 + i) - 0.5) * TH * 0.7;
+    ctx.fillStyle = kind === 1 ? (i ? 'rgba(70,140,52,.35)' : 'rgba(150,205,105,.30)')
+      : kind === 4 ? 'rgba(140,220,240,.25)'
+      : kind === 2 ? (i ? 'rgba(160,128,84,.30)' : 'rgba(235,220,185,.35)')
+      : (i ? 'rgba(120,92,56,.28)' : 'rgba(225,200,150,.30)');
+    ctx.beginPath(); ctx.ellipse(bx, by, 22 + hash2(gx, gy, 90 + i) * 26, 9 + hash2(gx, gy, 95 + i) * 8, 0, 0, 7); ctx.fill();
+  }
+  // Tekstur painterly deterministik: speckle + rumpun/retak/riak per jenis.
+  for (let i = 0; i < 11; i++) {
+    const rx = s.x + (hash2(gx, gy, 10 + i) - 0.5) * TW * 0.8;
+    const ry = s.y + (hash2(gx, gy, 30 + i) - 0.5) * TH * 0.8;
+    if (kind === 1) { // interactive grass: goyang angin + tertekan hero/NPC lewat
+      const sway = Math.sin(t * 1.6 + gx * 1.3 + gy + i) * 1.6;
+      // Posisi rumpun di grid (aproksimasi dari offset layar) vs aktor.
+      const tuftGx = gx + 0.5 + (hash2(gx, gy, 10 + i) - 0.5) * 0.8;
+      const tuftGy = gy + 0.5 + (hash2(gx, gy, 30 + i) - 0.5) * 0.8;
+      let bend = 0, press = 0;
+      const actors = [scene.player, ...scene.npcs];
+      for (const a of actors) {
+        if (!a) continue;
+        const dx = tuftGx - a.x, dy = tuftGy - a.y, d2 = dx * dx + dy * dy;
+        if (d2 < 0.55) { const f = 1 - Math.sqrt(d2) / 0.74; press = Math.max(press, f); bend += (dx - dy) * 14 * f; }
+      }
+      const hgt = (7 + hash2(gx, gy, i) * 6) * (1 - press * 0.72);
+      ctx.strokeStyle = i % 3 ? 'rgba(46,94,38,.65)' : 'rgba(140,200,96,.8)';
+      ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.quadraticCurveTo(rx + sway * 0.4 + bend * 0.4, ry - hgt * 0.6, rx + sway + bend, ry - hgt);
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rx + 3, ry);
+      ctx.lineTo(rx + 3 + sway * 0.7 + bend * 0.8, ry - hgt * 0.75); ctx.stroke();
+      if (hash2(gx, gy, 50 + i) > 0.86 && press < 0.4) { ctx.fillStyle = '#f2d06b'; ctx.fillRect(rx - 2, ry - 9, 4, 4); }
+    } else if (kind === 4) { // riak air
+      ctx.strokeStyle = 'rgba(220,245,255,.5)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(rx, ry, 6 + 4 * Math.sin(t * 2 + i + gx), 2.5, 0, 0, 7); ctx.stroke();
+    } else if (kind === 2) { // slab plaza + retak
+      ctx.strokeStyle = 'rgba(120,96,64,.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(s.x - TW / 4, s.y - TH / 4); ctx.lineTo(s.x + TW / 4, s.y + TH / 4);
+      ctx.moveTo(s.x + TW / 4, s.y - TH / 4); ctx.lineTo(s.x - TW / 4, s.y + TH / 4); ctx.stroke();
+      ctx.fillStyle = 'rgba(110,88,58,.35)'; ctx.fillRect(rx, ry, 3, 2);
+    } else { ctx.fillStyle = 'rgba(90,66,40,.30)'; ctx.beginPath(); ctx.ellipse(rx, ry, 4, 2, 0, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+  // Autotile edge: scallop warna tetangga di sisi yang beda jenis + buih air.
+  const md = scene.mapData; if (!md) return;
+  const kindAt = (x, y) => (x < 0 || y < 0 || x >= md.width || y >= md.height) ? kind : md.groundData[y * md.width + x];
+  const edges = [[1, 0, TW / 4, TH / 4], [0, 1, -TW / 4, TH / 4], [-1, 0, -TW / 4, -TH / 4], [0, -1, TW / 4, -TH / 4]];
+  for (const [dx, dy, ox, oy] of edges) {
+    const nk = kindAt(gx + dx, gy + dy);
+    if (nk === kind) continue;
+    ctx.fillStyle = (GROUND_COL[nk] || GROUND_COL[1])[0];
+    for (let i = -2; i <= 2; i++) {
+      const px = s.x + ox + (oy > 0 ? -i * 11 : i * 11) * (dx !== 0 ? 1 : -1) * 0 + (dx !== 0 ? i * 10 : -i * 10);
+      const py = s.y + oy + (dx !== 0 ? i * 5 : i * 5) * (dy !== 0 ? 1 : 1);
+      ctx.beginPath(); ctx.ellipse(s.x + ox * 1.55 + i * (dx !== 0 ? 9 : -9), s.y + oy * 1.55 + i * 4.5, 9, 4.5, 0, 0, 7); ctx.fill();
+    }
+    if (kind === 4 || nk === 4) {
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(s.x + ox * 2 - 22, s.y + oy * 2 - 11); ctx.lineTo(s.x + ox * 2 + 22, s.y + oy * 2 + 11); ctx.stroke();
+    }
+  }
+}
+function drawShadow(gx, gy, w) {
+  const s = worldToScreen(gx, gy);
+  ctx.fillStyle = 'rgba(20,32,14,.32)';
+  ctx.beginPath(); ctx.ellipse(s.x, s.y, w / 2, w / 6, 0, 0, 7); ctx.fill();
+}
+function sheetFor(gender, moving) {
+  const f = gender === 'female';
+  return moving ? (scene.images[f ? 'walkF' : 'walk'] || scene.images[f ? 'idleF' : 'idle'] || scene.images.idle)
+    : (scene.images[f ? 'idleF' : 'idle'] || scene.images.idle);
+}
+function drawCharacter(gx, gy, dir, gender, moving, running, t, tint) {
+  const img = sheetFor(gender, moving);
+  const s = worldToScreen(gx, gy);
+  drawShadow(gx, gy, 46);
+  if (!img) { ctx.fillStyle = '#8a8a8a'; ctx.fillRect(s.x - 14, s.y - 74, 28, 74); return; }
+  const fps = moving ? (running ? 12 : 8) : 4 / 2.2;
+  const fr = Math.floor(t * fps) % 4;
+  const cell = img.naturalWidth / 4;
+  const H = 112, W = 112;
+  ctx.save();
+  if (tint) ctx.globalAlpha = 0.96;
+  ctx.imageSmoothingEnabled = false;
+  // baseline sheet y=216/256 -> kaki di s.y
+  ctx.drawImage(img, fr * cell, dir * cell, cell, cell, s.x - W / 2, s.y - H * 216 / 256, W, H);
+  ctx.restore();
+}
+function drawNameplate(gx, gy, name, sub, color, marker) {
+  const s = worldToScreen(gx, gy);
+  ctx.font = '700 13px system-ui,sans-serif'; ctx.textAlign = 'center';
+  const label = sub ? name + ' · ' + sub : name;
+  const w = ctx.measureText(label).width + 14;
+  ctx.fillStyle = 'rgba(26,16,12,.72)';
+  ctx.fillRect(s.x - w / 2, s.y - 122, w, 19);
+  ctx.fillStyle = color || '#f6dd9a'; ctx.fillText(label, s.x, s.y - 108);
+  if (marker) {
+    const bob = Math.sin(performance.now() / 280) * 3;
+    ctx.font = '900 22px system-ui,sans-serif';
+    ctx.fillStyle = '#1a100c'; ctx.fillText(marker, s.x + 1, s.y - 127 + bob);
+    ctx.fillStyle = '#ffd76a'; ctx.fillText(marker, s.x, s.y - 128 + bob);
+  }
+  ctx.fillStyle = '#1a100c'; ctx.fillRect(s.x - 24, s.y - 101, 48, 5);
+  ctx.fillStyle = '#57c84e'; ctx.fillRect(s.x - 23, s.y - 100, 46, 3);
+}
+function propRect(prop, t) {
+  const img = scene.images['prop-' + prop.kind];
+  const s = worldToScreen(prop.gx, prop.gy);
+  let h = PROP_H[prop.kind] || 120;
+  let w = img ? h * img.naturalWidth / img.naturalHeight : h;
+  if (prop.kind === 'fence') { w = 190; h = 46; }
+  let sway = 0;
+  if (prop.kind === 'tree') sway = Math.sin(t * 1.3 + prop.gx * 2 + prop.gy) * 2.2;
+  if (prop.kind === 'banner') sway = Math.sin(t * 2.1 + prop.gx + prop.gy * 3) * 3.2;
+  return { img, x: s.x - w / 2 + sway * 0.3, y: s.y - h, w, h, baseY: s.y, cx: s.x, sway };
+}
+function drawProp(prop, t, occluding) {
+  const r = propRect(prop, t);
+  drawShadow(prop.gx, prop.gy, Math.min(190, r.w * 0.72));
+  if (!r.img) { ctx.fillStyle = '#7a5c38'; ctx.fillRect(r.x, r.y, r.w, r.h); return; }
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  if (r.sway) { ctx.translate(r.cx, r.baseY); ctx.rotate(r.sway * 0.004); ctx.translate(-r.cx, -r.baseY); }
+  if (occluding && scene.occ.r > 2) {
+    // Lubang occlusion: gambar prop, lubangi lingkaran (sisa 12% terlihat),
+    // lalu hero digambar ulang di dalam lubang oleh pemanggil.
+    const tmp = drawProp.tmp || (drawProp.tmp = document.createElement('canvas'));
+    tmp.width = Math.ceil(r.w) + 8; tmp.height = Math.ceil(r.h) + 8;
+    const tc = tmp.getContext('2d');
+    tc.imageSmoothingEnabled = false;
+    tc.drawImage(r.img, 4, 4, r.w, r.h);
+    const ps = worldToScreen(scene.player.x, scene.player.y);
+    tc.globalCompositeOperation = 'destination-out';
+    const grad = tc.createRadialGradient(ps.x - r.x + 4, ps.y - 52 - r.y + 4, scene.occ.r * 0.55, ps.x - r.x + 4, ps.y - 52 - r.y + 4, scene.occ.r);
+    grad.addColorStop(0, 'rgba(0,0,0,0.88)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    tc.fillStyle = grad;
+    tc.beginPath(); tc.arc(ps.x - r.x + 4, ps.y - 52 - r.y + 4, scene.occ.r, 0, 7); tc.fill();
+    ctx.drawImage(tmp, r.x - 4, r.y - 4);
+  } else ctx.drawImage(r.img, r.x, r.y, r.w, r.h);
+  ctx.restore();
+  // Animasi per kind
+  const s = worldToScreen(prop.gx, prop.gy);
+  if (prop.kind === 'fountain') {
+    ctx.strokeStyle = 'rgba(190,230,255,.85)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 10; i++) {
+      const ph = (t * 0.9 + i / 10) % 1, ang = i / 10 * Math.PI * 2;
+      const px = s.x + Math.cos(ang) * 34 * ph, py = s.y - 108 + 62 * ph * ph + Math.sin(ang) * 8 * ph;
+      ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px, py + 3); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(220,245,255,.55)';
+    ctx.beginPath(); ctx.ellipse(s.x, s.y - 26, 30 + 22 * ((t * 0.7) % 1), 9 + 6 * ((t * 0.7) % 1), 0, 0, 7); ctx.stroke();
+  }
+  if (prop.kind === 'lamp' || prop.kind === 'altar') {
+    const dark = darkness();
+    if (dark > 0.08) {
+      const flick = 0.85 + 0.15 * Math.sin(t * 9 + prop.gx * 7) * Math.sin(t * 5.3 + prop.gy);
+      const gy2 = prop.kind === 'lamp' ? s.y - 118 : s.y - 128;
+      const g = ctx.createRadialGradient(s.x, gy2, 4, s.x, gy2, 120);
+      g.addColorStop(0, `rgba(255,190,90,${0.5 * dark * flick})`); g.addColorStop(1, 'rgba(255,190,90,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, gy2, 120, 0, 7); ctx.fill();
+    }
+  }
+}
+// God rays siang: berkas cahaya dari celah pohon/altar/air mancur, arah dan
+// kekuatan mengikuti slider waktu (matahari terbit di timur, terbenam barat).
+function drawGodRays(t) {
+  const h = scene.timeH;
+  if (h < 5.5 || h > 18.5 || scene.rain) return;
+  const dayF = Math.sin((h - 6) / 12 * Math.PI); // 0 di 06/18, 1 tengah hari
+  if (dayF <= 0.02) return;
+  const ang = ((h - 12) / 12) * 1.15; // miring berkas: pagi condong barat, sore timur
+  const strength = 0.10 + 0.20 * Math.pow(1 - Math.abs(h - 12) / 6.5, 1.5) * (scene.fog ? 1.35 : 1);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const prop of scene.mapProps) {
+    if (!['tree', 'altar', 'fountain', 'banner'].includes(prop.kind)) continue;
+    const s = worldToScreen(prop.gx, prop.gy);
+    if (s.x < -260 || s.x > innerWidth + 260 || s.y < -320 || s.y > innerHeight + 160) continue;
+    const topY = s.y - (PROP_H[prop.kind] || 130) * 0.92;
+    const flick = 0.82 + 0.18 * Math.sin(t * 0.7 + prop.gx * 3.1 + prop.gy * 1.7);
+    for (let i = -1; i <= 1; i++) {
+      const ox = i * 26, len = 300 + hash2(prop.gx, prop.gy, i + 5) * 130;
+      const dx = Math.sin(ang) * len, dy = Math.cos(ang) * len * 0.82;
+      const wTop = 7, wBot = 30 + Math.abs(i) * 12;
+      const g = ctx.createLinearGradient(s.x + ox, topY, s.x + ox + dx, topY + dy);
+      g.addColorStop(0, `rgba(255,226,150,${strength * flick})`);
+      g.addColorStop(1, 'rgba(255,226,150,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(s.x + ox - wTop, topY); ctx.lineTo(s.x + ox + wTop, topY);
+      ctx.lineTo(s.x + ox + dx + wBot, topY + dy); ctx.lineTo(s.x + ox + dx - wBot, topY + dy);
+      ctx.closePath(); ctx.fill();
+    }
+    // Debu cahaya melayang di berkas.
+    ctx.fillStyle = `rgba(255,240,190,${0.35 * strength * flick})`;
+    for (let i = 0; i < 5; i++) {
+      const ph = (t * 0.05 + hash2(prop.gx, prop.gy, 20 + i)) % 1;
+      const px = s.x + Math.sin(ang) * 300 * ph + (hash2(prop.gy, prop.gx, i) - 0.5) * 46;
+      const py = topY + Math.cos(ang) * 246 * ph + Math.sin(t + i * 2) * 4;
+      ctx.beginPath(); ctx.arc(px, py, 1.8, 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function darkness() {
+  const h = scene.timeH;
+  if (h >= 7 && h <= 17) return 0;
+  if (h > 17 && h < 19.5) return (h - 17) / 2.5 * 0.62;
+  if (h >= 19.5 || h < 5) return 0.62;
+  return (6.5 - h) / 1.5 * 0.62;
+}
+function render(t) {
+  const dpr = scene.dpr || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#5c9845'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  const md = scene.mapData;
+  if (md) {
+    for (let sum = 0; sum <= md.width + md.height - 2; sum++)
+      for (let gx = Math.max(0, sum - md.height + 1); gx <= Math.min(md.width - 1, sum); gx++) {
+        const gy = sum - gx;
+        drawTile(gx, gy, md.groundData[gy * md.width + gx], t);
+      }
+  }
+  // Portal glow
+  if (scene.portalRect) {
+    const r = scene.portalRect, c = worldToScreen(r.gx + r.w / 2, r.gy + r.h / 2);
+    const g = ctx.createRadialGradient(c.x, c.y - 40, 6, c.x, c.y - 40, 110);
+    g.addColorStop(0, `rgba(150,220,255,${0.4 + 0.18 * Math.sin(t * 3)})`); g.addColorStop(1, 'rgba(150,220,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y - 40, 110, 0, 7); ctx.fill();
+    ctx.font = '700 13px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#eaf6ff';
+    ctx.fillText(scene.portalTo === 'field' ? '→ Padang Rumput' : '→ Kota Awal', c.x, c.y - 96);
+  }
+  // Entitas Y-sort depth gx+gy
+  const ents = [];
+  for (const prop of scene.mapProps) ents.push({ d: depthOf(prop.gx, prop.gy), kind: 'prop', prop });
+  for (const n of scene.npcs) ents.push({ d: depthOf(n.x, n.y), kind: 'npc', n });
+  for (const m of scene.monsters) ents.push({ d: depthOf(m.x, m.y), kind: 'monster', m });
+  scene.remotes.forEach((spr) => ents.push({ d: depthOf(spr.x, spr.y), kind: 'remote', spr }));
+  ents.push({ d: depthOf(scene.player.x, scene.player.y), kind: 'player' });
+  ents.sort((a, b) => a.d - b.d);
+  // Rasio oklusi hero oleh prop di depannya (bbox overlap) -> hysteresis.
+  const ps = worldToScreen(scene.player.x, scene.player.y);
+  let occRatio = 0; const occluders = new Set();
+  for (const prop of scene.mapProps) {
+    if (depthOf(prop.gx, prop.gy) <= depthOf(scene.player.x, scene.player.y)) continue;
+    const r = propRect(prop, t);
+    const ox = Math.max(0, Math.min(ps.x + 26, r.x + r.w) - Math.max(ps.x - 26, r.x));
+    const oy = Math.max(0, Math.min(ps.y, r.y + r.h) - Math.max(ps.y - 96, r.y));
+    const ratio = (ox * oy) / (52 * 96);
+    if (ratio > 0.05) occluders.add(prop);
+    occRatio = Math.max(occRatio, ratio);
+  }
+  scene.occ.open = ISO ? ISO.nextOcclusionState(scene.occ.open, occRatio) : occRatio > 0.4;
+  scene.occ.r += ((scene.occ.open ? 64 : 0) - scene.occ.r) * 0.18;
+  for (const e of ents) {
+    if (e.kind === 'prop') drawProp(e.prop, t, occluders.has(e.prop) && scene.occ.r > 2);
+    else if (e.kind === 'npc') {
+      drawCharacter(e.n.x, e.n.y, 0, e.n.npc.gender || 'male', false, false, t);
+      const npc = e.n.npc;
+      let marker = null;
+      if (npc.graha && questPub) {
+        if ((questPub.stage === 'belum-mulai' || questPub.stage === 'lapor-surya') && npc.id === 'surya') marker = '!';
+        else if (questPub.stage === 'temui-chandra' && npc.id === 'chandra') marker = '!';
+        else if (questPub.stage === 'pilih-guru') marker = '?';
+      }
+      drawNameplate(e.n.x, e.n.y, (npc.icon ? npc.icon + ' ' : '') + npc.name, npc.title, npc.color, marker);
+    } else if (e.kind === 'monster') {
+      const m = e.m, s = worldToScreen(m.x, m.y), big = m.kind === 'elite';
+      const bob = Math.sin(t * 3 + m.phase) * 4, R = big ? 30 : 23;
+      drawShadow(m.x, m.y, R * 1.7);
+      ctx.fillStyle = '#d9a441'; ctx.beginPath(); ctx.arc(s.x, s.y - 30 + bob, R, 0, 7); ctx.fill();
+      ctx.fillStyle = COIN[m.kind][0]; ctx.beginPath(); ctx.arc(s.x, s.y - 30 + bob, R - 6, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `800 ${big ? 26 : 20}px Arial`; ctx.textAlign = 'center';
+      ctx.fillText(COIN[m.kind][1], s.x, s.y - 22 + bob);
+    } else if (e.kind === 'remote') {
+      drawCharacter(e.spr.x, e.spr.y, e.spr.dir || 0, e.spr.gender, e.spr.anim !== 'idle', e.spr.anim === 'run', t);
+      drawNameplate(e.spr.x, e.spr.y, e.spr.name || 'Petualang', window.NavMovement ? NavMovement.GRAHA[e.spr.graha] : '');
+    } else {
+      drawCharacter(scene.player.x, scene.player.y, scene.faceDir, scene.gender, scene.moving, scene.running, t);
+      drawNameplate(scene.player.x, scene.player.y, save.name, 'Lv. ' + levelOf());
+    }
+  }
+  // Hero di dalam lubang occlusion (di atas prop penutup).
+  if (scene.occ.r > 2 && occluders.size) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ps.x, ps.y - 52, scene.occ.r, 0, 7); ctx.clip();
+    drawCharacter(scene.player.x, scene.player.y, scene.faceDir, scene.gender, scene.moving, scene.running, t);
+    ctx.restore();
+    drawNameplate(scene.player.x, scene.player.y, save.name, 'Lv. ' + levelOf());
+  }
+  drawGodRays(t);
+  // Siang-malam tint
+  const dark = darkness(), h = scene.timeH;
+  if (dark > 0) { ctx.fillStyle = `rgba(18,24,64,${dark})`; ctx.fillRect(0, 0, innerWidth, innerHeight); }
+  if ((h > 17 && h < 19.5) || (h > 5 && h < 7.5)) { ctx.fillStyle = 'rgba(255,140,60,.14)'; ctx.fillRect(0, 0, innerWidth, innerHeight); }
+  if (scene.rain) {
+    ctx.fillStyle = 'rgba(40,60,90,.18)'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    ctx.strokeStyle = 'rgba(190,220,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let i = 0; i < 130; i++) {
+      const rx = (hash2(i, 7) * innerWidth + t * 260) % innerWidth;
+      const ry = (hash2(i, 13) * innerHeight + t * 620) % innerHeight;
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 5, ry + 15);
+    }
+    ctx.stroke();
+  }
+  if (scene.fog) {
+    for (let i = 0; i < 9; i++) {
+      const fx = ((hash2(i, 21) * (innerWidth + 420) + t * (14 + i * 3)) % (innerWidth + 420)) - 210;
+      const fy = hash2(i, 33) * innerHeight;
+      const g = ctx.createRadialGradient(fx, fy, 10, fx, fy, 210);
+      g.addColorStop(0, 'rgba(235,240,245,.30)'); g.addColorStop(1, 'rgba(235,240,245,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx, fy, 210, 0, 7); ctx.fill();
+    }
+  }
+  if (scene.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${scene.flash * 0.8})`; ctx.fillRect(0, 0, innerWidth, innerHeight); scene.flash = Math.max(0, scene.flash - 0.06); }
+  if (scene.fade) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, innerWidth, innerHeight); }
+  // Minimap titik posisi grid
+  const dot = $('mm-dot');
+  if (dot && scene.mapDef) {
+    dot.style.left = (scene.player.x / scene.mapDef.w * 100) + '%';
+    dot.style.top = (scene.player.y / scene.mapDef.h * 100) + '%';
+  }
+}
+
+/* ===================== Jaringan (Colyseus room per map, fallback solo) ===================== */
 let room = null;
 let netClient = null;
-let netMap = null; // map room yang sedang diikuti (null = solo)
-const PLAYER_NAME = 'Arjuna';
-const joinOptions = (entry) => ({ name: PLAYER_NAME, entry, ...APPEARANCE });
-
-function addRemote(scene, thisRoom, rp, id) {
+let netMap = null;
+let pendingPortalToken = null;
+// Token sesi karakter persisten (diterbitkan server saat karakter dibuat).
+const sessionToken = () => { try { return localStorage.getItem('navagraha-token') || undefined; } catch (e) { return undefined; } };
+const joinOptions = (entry) => ({
+  name: save.name, entry, ...APPEARANCE,
+  token: sessionToken(),
+  formation: currentFormation(),
+  ...(entry === 'portal' && pendingPortalToken ? { portalToken: pendingPortalToken } : {}),
+});
+function addRemote(sceneArg, thisRoom, rp, id) {
   if (id === thisRoom.sessionId || scene.remotes.has(id)) return;
-  const rsh = scene.add.ellipse(rp.x + 2, rp.y, 44, 12, 0x14200e, 0.34).setDepth(-500);
-  const spr = scene.add.sprite(rp.x, rp.y, 'hero', 0);
-  spr.setOrigin(0.5, 0.85); // anchor sama dengan pemain sendiri
-  spr.setDisplaySize(100, 100);
-  spr.setDepth(rp.y);
-  spr.setTint(rp.outfit === 'mannequin' ? 0xbfbfbf : (HAIR_TINTS[rp.hairColor] || 0xa9c9ff));
-  spr.play('idle');
-  const label = scene.add.text(rp.x, rp.y - 96, rp.name, {
-    fontSize: '15px', color: '#dbeafe', fontFamily: 'Segoe UI, sans-serif',
-  }).setOrigin(0.5, 1).setDepth(rp.y + 1);
-  spr.setData('label', label);
-  spr.setData('shadow', rsh);
-  spr.setData('face', 'front');
-  scene.remotes.set(id, spr);
+  scene.remotes.set(id, { x: rp.x, y: rp.y, dir: rp.dir || 0, anim: rp.anim || 'idle', name: rp.name, graha: rp.graha, gender: rp.gender || 'male', outfit: rp.outfit });
 }
-function removeRemote(scene, id) {
-  const spr = scene.remotes.get(id);
-  if (!spr) return;
-  const l = spr.getData('label'); if (l) l.destroy();
-  const sh = spr.getData('shadow'); if (sh) sh.destroy();
-  spr.destroy(); scene.remotes.delete(id);
-}
-function clearRemotes(scene) {
-  for (const id of [...scene.remotes.keys()]) removeRemote(scene, id);
-}
-// Tunggu state diri sendiri tiba dari server (posisi spawn otoritatif).
+function removeRemote(sceneArg, id) { scene.remotes.delete(id); }
+function clearRemotes(sceneArg) { scene.remotes.clear(); }
 async function waitForSelf(thisRoom, timeoutMs = 3000) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
-    const me = thisRoom.state && thisRoom.state.players
-      ? thisRoom.state.players.get(thisRoom.sessionId) : null;
+    const me = thisRoom.state && thisRoom.state.players ? thisRoom.state.players.get(thisRoom.sessionId) : null;
     if (me) return me;
     await new Promise((r) => setTimeout(r, 50));
   }
   return null;
 }
-async function joinMapRoom(scene, map, entry) {
+async function joinMapRoom(sceneArg, map, entry) {
   const thisRoom = await netClient.joinOrCreate(map, joinOptions(entry));
+  pendingPortalToken = null;
   room = thisRoom; netMap = map;
-  thisRoom.state.players.onAdd((rp, id) => { if (room === thisRoom) addRemote(scene, thisRoom, rp, id); });
-  thisRoom.state.players.onRemove((rp, id) => { if (room === thisRoom) removeRemote(scene, id); });
-  // Pemain yang sudah ada sebelum callback terpasang tetap harus tampil.
+  // Colyseus 0.18 / schema v5: MapSchema.onAdd/onRemove sudah tidak ada;
+  // callback koleksi lewat Colyseus.Callbacks.get(room).onAdd('players', ...).
+  const callbacks = Colyseus.Callbacks.get(thisRoom);
+  callbacks.onAdd('players', (rp, id) => { if (room === thisRoom) addRemote(scene, thisRoom, rp, id); });
+  callbacks.onRemove('players', (rp, id) => { if (room === thisRoom) removeRemote(scene, id); });
   thisRoom.state.players.forEach((rp, id) => addRemote(scene, thisRoom, rp, id));
-  thisRoom.onLeave(() => {
-    // Abaikan leave room lama saat transfer: room baru sudah menggantikannya.
+  thisRoom.onMessage('portalOk', (d) => {
+    if (room !== thisRoom || !d || !MAPS[d.to]) return;
+    pendingPortalToken = typeof d.token === 'string' ? d.token : null;
+    const dest = scene.portalDest; scene.portalDest = null;
+    transferToMap(scene, d.to, 'portal', dest && dest.to === d.to ? dest.spawn : MAPS[d.to].spawn);
+  });
+  thisRoom.onMessage('portalError', (d) => {
     if (room !== thisRoom) return;
-    room = null; netMap = null; clearRemotes(scene);
+    scene.portalDest = null; scene.portalArmed = false;
+    toast(d && d.error === 'too-far' ? 'Portal belum terjangkau — dekati gerbangnya' : 'Portal belum bisa dipakai');
+  });
+  thisRoom.onMessage('character', (c) => {
+    if (room !== thisRoom || !c) return;
+    if (c.token) { try { localStorage.setItem('navagraha-token', c.token); } catch (e) {} }
+    // Server otoritatif: nama/EXP/emas/formasi mengikuti karakter tersimpan.
+    save.name = c.name; save.exp = c.exp; save.gold = c.gold;
+    econApplyServer(c);
+    if (c.formation) { try { localStorage.setItem('mmorpg-formation', JSON.stringify(c.formation)); } catch (e) {} }
+    if (c.quest) setQuest(c.quest);
+    persist(); hudExp();
+  });
+  thisRoom.onMessage('quest', (q) => { if (room === thisRoom) setQuest(q); });
+  thisRoom.onMessage('questEvent', (ev) => {
+    if (room !== thisRoom || !ev) return;
+    setQuest(ev.quest); questToast(ev);
+  });
+  thisRoom.onMessage('economy', (d) => { if (room === thisRoom) econApplyServer(d); });
+  thisRoom.onMessage('economyError', (d) => { if (room === thisRoom) toast(econErrorText(d && d.error)); });
+  thisRoom.onMessage('stallBoard', (d) => {
+    if (room !== thisRoom) return;
+    stallBoard = (d && d.stalls) || [];
+    if (window.__econOpen) renderEcon();
+  });
+  thisRoom.onMessage('renameError', () => { if (room === thisRoom) toast('Nama itu sudah dipakai karakter lain'); });
+  thisRoom.onMessage('battleStart', (d) => {
+    if (room !== thisRoom) return;
+    scene.encounterPending = false;
+    nextBattleTier = d.tier || 'normal';
+    openBattleRemote(d);
+  });
+  thisRoom.onMessage('battleState', (d) => {
+    if (room !== thisRoom || !remoteBattle) return;
+    if (typeof window.__applyRemoteBattle === 'function') window.__applyRemoteBattle(d.state, d.groups);
+  });
+  thisRoom.onMessage('battleResult', (d) => {
+    if (room !== thisRoom || !d) return;
+    // Hasil + hadiah dari server; client tidak menghitung sendiri.
+    battleResult = d.winner;
+    save.exp = d.exp; save.gold = d.gold; econApplyServer(d); persist(); hudExp();
+    if (d.quest) setQuest(d.quest);
+    if (d.questCounted && d.quest) setTimeout(() => toast(d.quest.stage === 'lapor-surya'
+      ? 'Ujian selesai — kembali lapor kepada Surya di Kota Awal'
+      : 'Progres quest: ' + d.quest.wins + '/' + d.quest.winsNeeded + ' kemenangan', 3600), 600);
+    if (d.winner === 'P') toast('Kemenangan! +' + d.expGain + ' EXP · +' + d.goldGain + ' emas' +
+      (d.drops && d.drops.length ? ' · Drop: ' + d.drops.map((x) => itemName(x.id) + ' x' + x.qty).join(', ') : ''), 4200);
+    else respawnPending = true;
+  });
+  thisRoom.onMessage('battleError', (d) => {
+    if (room !== thisRoom) return;
+    scene.encounterPending = false; scene.safeWalk = 3;
+    toast('Battle ditolak server: ' + ((d && d.error) || 'tidak dikenal'));
+  });
+  thisRoom.onMessage('dialog', (payload) => { if (room === thisRoom) showDialog(payload); });
+  thisRoom.onMessage('dialogClose', () => { if (room === thisRoom) closeDialog(false); });
+  thisRoom.onMessage('dialogError', (d) => {
+    if (room !== thisRoom) return;
+    toast(d && d.error === 'too-far' ? 'Terlalu jauh — dekati dulu NPC-nya' : 'Tidak bisa bicara sekarang');
+  });
+  try { localStorage.setItem('navagraha-map', map); } catch (e) {}
+  thisRoom.send('whoami', {});
+  thisRoom.onLeave(() => {
+    if (room !== thisRoom) return;
+    room = null; netMap = null; clearRemotes(scene); closeDialog(false);
     hudNet('Solo — koneksi server terputus', 'solo');
   });
   return thisRoom;
 }
-async function connectNet(scene) {
+async function connectNet(sceneArg) {
   try {
     netClient = new Colyseus.Client(SERVER_URL);
-    await joinMapRoom(scene, 'town', 'spawn');
-    hudNet('Online — Kota Awal', 'online');
+    // Masuk kembali ke map terakhir karakter tersimpan (server memuat
+    // posisinya); karakter baru mulai di town.
+    let startMap = 'town';
+    try { const m = localStorage.getItem('navagraha-map'); if (m === 'field' || m === 'town') startMap = m; } catch (e) {}
+    const thisRoom = await joinMapRoom(scene, startMap, 'spawn');
+    const me = await waitForSelf(thisRoom);
+    if (startMap !== scene.mapName) {
+      await scene.loadMap(startMap, me ? [me.x, me.y] : MAPS[startMap].spawn);
+    } else if (me) {
+      scene.player.x = me.x; scene.player.y = me.y;
+    }
+    hudNet('Online — ' + MAPS[startMap].label, 'online');
   } catch (e) {
     room = null; netMap = null;
     hudNet('Solo — server lokal tidak aktif', 'solo');
   }
 }
-// Transfer antar-map: leave room asal -> join room tujuan -> muat map tujuan
-// pada posisi spawn dari server. Selama transfer gerak dibekukan dan pemain
-// remote lama dibersihkan, lalu dibangun ulang dari room baru.
-async function transferToMap(scene, destMap, entry, fallbackSpawnFrac) {
+async function transferToMap(sceneArg, destMap, entry, fallbackSpawn) {
   if (scene.transferring) return;
-  if (!room || !netClient) { // solo: ganti map lokal saja
-    await scene.loadMap(destMap, fallbackSpawnFrac || MAPS[destMap].spawn);
-    return;
-  }
+  if (!room || !netClient) { await scene.loadMap(destMap, fallbackSpawn || MAPS[destMap].spawn); return; }
+  closeDialog(false);
   scene.transferring = true;
   const originMap = netMap;
   hudNet('Pindah ke ' + MAPS[destMap].label + '…', 'online');
-  scene.cameras.main.fadeOut(220, 0, 0, 0);
+  scene.fade = 1;
   const oldRoom = room;
-  room = null; netMap = null; // cegah handler room lama menyentuh scene
+  room = null; netMap = null;
   clearRemotes(scene);
   scene.intentSeq = 0; scene.pendingIntents = []; scene.lastAck = 0;
-  scene.netTimer = 0;
+  scene.netTimer = 0; scene.lastSentIntent = null;
   scene.currentIntent = { dx: 0, dy: 0, dir: scene.faceDir, anim: 'idle' };
-  try { await oldRoom.leave(); } catch (e) { /* sudah terputus: lanjut join */ }
+  try { await oldRoom.leave(); } catch (e) { /* sudah terputus */ }
   try {
     const thisRoom = await joinMapRoom(scene, destMap, entry || 'portal');
     const me = await waitForSelf(thisRoom);
     const def = MAPS[destMap];
-    const spawnFrac = me ? [me.x / def.w, me.y / def.h]
-      : (fallbackSpawnFrac || def.spawn);
+    const spawn = me ? [me.x, me.y] : (fallbackSpawn || def.spawn);
     if (me && Number.isInteger(me.dir)) scene.faceDir = me.dir;
-    await scene.loadMap(destMap, spawnFrac);
+    await scene.loadMap(destMap, spawn);
     hudNet('Online — ' + def.label, 'online');
   } catch (e) {
-    // Join tujuan gagal: jangan terjebak di map asal tanpa room. Lanjut solo
-    // di map tujuan; reconnect berikutnya akan join room map itu dari awal.
     room = null; netMap = null; clearRemotes(scene);
-    await scene.loadMap(destMap, fallbackSpawnFrac || MAPS[destMap].spawn);
+    await scene.loadMap(destMap, fallbackSpawn || MAPS[destMap].spawn);
     hudNet('Solo — gagal pindah dari ' + (MAPS[originMap] ? MAPS[originMap].label : originMap), 'solo');
   } finally {
-    scene.transferring = false;
-    scene.cameras.main.fadeIn(220, 0, 0, 0);
+    scene.transferring = false; scene.fade = 0;
   }
 }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !scene.ready || !room) return;
+  scene.setIdleIntent(); scene.netTimer = 100; scene.syncIntent(0);
+});
 
-window.__bootlog.push('game-dibuat');
-// Uji RAF dulu: di sebagian lingkungan headless RAF tidak pernah menyala sehingga
-// loop Phaser membeku di frame 0 — di sana loop dijalankan via setTimeout.
-function bootGame(useTimeoutLoop) {
-  window.__game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: 'game',
-    backgroundColor: '#10131a',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 1060, height: 660 },
-    physics: { default: 'arcade', arcade: { debug: false } },
-    render: { roundPixels: true },
-    fps: useTimeoutLoop ? { target: 60, forceSetTimeOut: true } : undefined,
-    scene: WorldScene,
-  });
-}
-let rafFired = false;
-requestAnimationFrame(() => { rafFired = true; bootGame(false); });
-setTimeout(() => { if (!rafFired) { window.__bootlog.push('raf-mati-loop-timeout'); bootGame(true); } }, 1200);
+window.__world = {
+  scene,
+  map: () => scene.mapName,
+  pos: () => ({ x: +scene.player.x.toFixed(2), y: +scene.player.y.toFixed(2) }),
+  exp: () => save.exp,
+  gold: () => save.gold || 0,
+  name: () => save.name,
+  remoteBattle: () => remoteBattle,
+  teleport: (gx, gy) => { scene.player.x = gx; scene.player.y = gy; },
+  gotoMap: (name) => (room && name !== scene.mapName ? transferToMap(scene, name, 'portal', MAPS[name].spawn) : scene.loadMap(name, MAPS[name].spawn)),
+  room: () => (room ? { name: room.name, roomId: room.roomId, sessionId: room.sessionId, map: netMap } : null),
+  transferring: () => !!scene.transferring,
+  forceEncounter: () => { nextBattleTier = 'normal'; triggerEncounter(); },
+  dir: () => scene.faceDir,
+  intent: () => ({ ...scene.currentIntent, seq: scene.intentSeq, ack: scene.lastAck }),
+  appearance: () => ({ ...APPEARANCE }),
+  trees: () => scene.mapProps.filter((o) => o.kind === 'tree').length,
+  props: () => scene.mapProps.length,
+  monsters: () => scene.monsters.length,
+  fences: () => scene.mapProps.filter((o) => o.kind === 'fence').length,
+  tiled: () => (scene.mapData ? { name: scene.mapData.name, props: scene.mapData.props.length, blocked: (scene.mapData.blocked || []).length, encounters: scene.mapData.encounters.length } : null),
+  monsterPos: (i) => (scene.monsters[i] ? { x: +scene.monsters[i].x.toFixed(2), y: +scene.monsters[i].y.toFixed(2) } : null),
+  inBattle: () => battleOpen,
+  dialog: () => (dialogCurrent ? { ...dialogCurrent } : null),
+  quest: () => (questPub ? { ...questPub } : null),
+  bag: () => ({ ...save.bag }), equip: () => ({ ...save.equip }),
+  hp: () => save.hp, stalls: () => stallBoard.slice(),
+  openEcon: (tab) => openEcon(tab),
+  npcs: () => scene.npcs.map((n) => n.npc.id),
+  setTime: (h) => { scene.timeH = h; $('wx-time').value = h; $('wx-clock').textContent = fmtClock(); },
+  godRays: () => { const h = scene.timeH; return h >= 5.5 && h <= 18.5 && !scene.rain; },
+  weather: (rain, fog) => { if (typeof rain === 'boolean') scene.rain = rain; if (typeof fog === 'boolean') scene.fog = fog; return { rain: scene.rain, fog: scene.fog }; },
+};
+
+(async function bootIso() {
+  window.__bootlog.push('iso-boot');
+  await loadAssets();
+  await scene.loadMap('town', MAPS.town.spawn);
+  scene.ready = true;
+  $('loading').style.display = 'none';
+  hudExp();
+  requestAnimationFrame(frame);
+  connectNet(scene);
+})();
+
 </script>
 <!--__BATTLE_SCRIPT__-->
 </body>
