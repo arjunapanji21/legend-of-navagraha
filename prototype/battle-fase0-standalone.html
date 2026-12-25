@@ -488,6 +488,9 @@ let selected = null;
 let pendingAction = null;
 let autoMode = new URLSearchParams(location.search).has('auto');
 let busy = false;
+// Mode remote (Tahap 2): server yang menjalankan mesin battle; halaman ini
+// hanya mengirim niat aksi dan merender snapshot otoritatif dari server.
+let remoteSend = null;
 let phaseDeadline = 0, timerInt = null;
 let heroFrame = 'ID1', heroTimer = null;
 
@@ -712,6 +715,11 @@ async function animateEvents(actorId, action, events) {
 }
 
 async function doAction(unitId, action, targetId) {
+  if (remoteSend) {
+    busy = true; selected = null; pendingAction = null;
+    remoteSend({ type: 'action', unitId, action, targetId });
+    return;
+  }
   busy = true; selected = null; pendingAction = null;
   const events = applyAction(S, unitId, action, targetId);
   await animateEvents(unitId, action, events);
@@ -721,6 +729,7 @@ async function doAction(unitId, action, targetId) {
 }
 
 function afterPhaseChange() {
+  if (remoteSend) { if (S.winner) return showEnd(); render(); return; }
   if (S.winner) return showEnd();
   if (S.phase === 'enemy') runEnemyPhase();
   else if (autoMode) runAutoPlayerPhase();
@@ -783,20 +792,28 @@ function showEnd() {
     : 'Karakter utama tumbang — party musnah, sesuai aturan Atlantica.';
   $('overlay').style.display = 'flex';
   window.__battleResult = S.winner;
+  // Mode remote: hasil+EXP ditentukan server (pesan battleResult dari
+  // server), halaman ini tidak mengklaim hasil apa pun.
+  if (remoteSend) { $('btn-again').textContent = 'Kembali ke Dunia'; return; }
   // Mode sematan (di dalam dunia Fase 1): kabari halaman induk hasilnya.
   if (window.parent !== window) {
     $('btn-again').textContent = 'Kembali ke Dunia';
-    parent.postMessage({ type: 'battle-result', winner: S.winner, round: S.round }, '*');
+    const mainU = Object.values(S.units).find(u => u.kind === 'main');
+    parent.postMessage({ type: 'battle-result', winner: S.winner, round: S.round,
+      foes: Object.values(S.units).filter(u => u.side === 'E').length,
+      mainHp: mainU ? Math.max(0, mainU.hp) : null }, '*');
   }
 }
 
 $('btn-auto').onclick = () => {
+  if (remoteSend) { if (!busy && !S.winner && S.phase === 'player') { busy = true; remoteSend({ type: 'auto' }); } return; }
   autoMode = !autoMode;
   $('btn-auto').textContent = 'Auto: ' + (autoMode ? 'Nyala' : 'Mati');
   if (autoMode && S.phase === 'player' && !busy && !S.winner) runAutoPlayerPhase();
 };
 $('btn-end').onclick = () => {
   if (busy || S.winner || S.phase !== 'player') return;
+  if (remoteSend) { busy = true; selected = null; pendingAction = null; remoteSend({ type: 'endPhase' }); return; }
   clearInterval(timerInt);
   endPhase(S); selected = null; pendingAction = null;
   render(); afterPhaseChange();
@@ -806,14 +823,87 @@ $('btn-again').onclick = () => {
   location.reload();
 };
 
+// Formasi kustom dari panel Formasi di dunia: {namaUnit:{row,col}}.
+// Urutan sumber: argumen formation yang diteruskan client saat boot
+// (mode sehalaman/iframe, localStorage frame bisa beda origin), lalu
+// localStorage 'mmorpg-formation' (standalone dibuka langsung).
+// Formasi yang menghasilkan sel duplikat diabaikan utuh (tetap bawaan),
+// supaya dua unit tidak pernah menempati sel yang sama.
+function applyFormationOverride(formation) {
+  try {
+    let map = formation;
+    if (!map) {
+      const raw = localStorage.getItem('mmorpg-formation');
+      if (!raw) return;
+      map = JSON.parse(raw);
+    }
+    if (!map || typeof map !== 'object') return;
+    const players = Object.values(S.units).filter(u => u.side === 'P');
+    const next = players.map(u => {
+      const f = map[u.name];
+      return (f && Number.isInteger(f.row) && f.row >= 0 && f.row <= 2 &&
+              Number.isInteger(f.col) && f.col >= 0 && f.col <= 2)
+        ? { u, row: f.row, col: f.col }
+        : { u, row: u.row, col: u.col };
+    });
+    if (new Set(next.map(n => n.row + ',' + n.col)).size !== next.length) return;
+    for (const n of next) { n.u.row = n.row; n.u.col = n.col; }
+  } catch (e) {}
+}
+
 // Harness uji: buka ?auto=1 untuk battle AI vs AI sampai selesai.
-window.__startBattle = (seed = 7) => {
-  S = createBattle({ seed, variance: true });
+// tier diterima demi kesamaan tanda tangan dengan battle-ui/client;
+// standalone lama ini belum punya formasi musuh per tingkat.
+window.__startBattle = (seed = 7, tier = null, formation = null, opts = null) => {
+  remoteSend = null;
+  S = createBattle({ seed, variance: true, tier });
+  applyFormationOverride(formation);
+  // Bonus karakter utama dari dunia (perlengkapan/Berkah/HP tersimpan).
+  if (opts) {
+    const main = Object.values(S.units).find(u => u.kind === 'main');
+    if (main) {
+      if (opts.name) main.name = String(opts.name).slice(0, 16);
+      if (Number.isFinite(opts.atkBonus)) main.atk += opts.atkBonus;
+      if (Number.isFinite(opts.defBonus)) main.def += opts.defBonus;
+      if (Number.isFinite(opts.apGainBonus)) main.apGain += opts.apGainBonus;
+      if (Number.isFinite(opts.hpBonus)) { main.hp += opts.hpBonus; main.maxHp += opts.hpBonus; }
+      if (Number.isFinite(opts.hp)) main.hp = Math.max(1, Math.min(main.maxHp, Math.floor(opts.hp)));
+    }
+  }
   heroFrame = 'IDLE';
   buildStage(); render(); startHeroIdle();
   if (autoMode) { $('btn-auto').textContent = 'Auto: Nyala'; runAutoPlayerPhase(); }
   else startPlayerTimer();
   window.__battle = S;
+};
+// --- API mode remote (server-authoritative) ---
+// snapshot: state mesin dari server. sendFn menerima niat aksi
+// {type:'action'|'endPhase'|'auto', unitId?, action?, targetId?}.
+window.__startBattleRemote = (snapshot, sendFn) => {
+  remoteSend = sendFn;
+  autoMode = false;
+  S = snapshot;
+  heroFrame = 'IDLE';
+  $('overlay').style.display = 'none';
+  buildStage(); render(); startHeroIdle();
+  window.__battle = S;
+};
+// Terapkan snapshot baru + animasikan kelompok event dari server berurutan.
+window.__applyRemoteBattle = async (snapshot, groups) => {
+  const prev = S;
+  S = snapshot;
+  window.__battle = S;
+  busy = true;
+  for (const g of (groups || [])) {
+    // animateEvents membaca S.units untuk posisi sel; unit yang baru mati
+    // tetap ada di snapshot, jadi animasi aman di atas state baru.
+    if (S.units[g.actor]) await animateEvents(g.actor, g.action, g.events || []);
+    render();
+  }
+  busy = false;
+  selected = null; pendingAction = null;
+  render();
+  if (S.winner) showEnd();
 };
 window.__startBattle(7);
 </script>

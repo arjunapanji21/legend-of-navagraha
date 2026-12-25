@@ -713,12 +713,12 @@ const embedPost = (msg) => {
 
 // Harness uji: buka ?auto=1 untuk battle AI vs AI sampai selesai.
 let battleTier = 'classic';
-window.__startBattle = (seed = 7, tier = null) => {
+window.__startBattle = (seed = 7, tier = null, formation = null) => {
   stopPhaseTimer();
   battleTier = tier || 'classic';
   $('overlay').style.display = 'none';
   S = createBattle({ seed, variance: true, tier });
-  applyFormationOverride();
+  applyFormationOverride(formation);
   heroFrame = 'IDLE';
   buildStage(); render(); startHeroIdle();
   if (autoMode) { $('btn-auto').textContent = 'Auto: Nyala'; runAutoPlayerPhase(); }
@@ -727,16 +727,29 @@ window.__startBattle = (seed = 7, tier = null) => {
 };
 // Formasi kustom dari panel Formasi di dunia: {namaUnit:{row,col}} — posisi
 // ditukar antar unit pemain, tipe & statistik unit tidak berubah.
-function applyFormationOverride() {
+// Urutan sumber: argumen formation yang diteruskan client saat boot
+// (mode sehalaman/iframe, localStorage frame bisa beda origin), lalu
+// localStorage 'mmorpg-formation' (standalone dibuka langsung).
+// Formasi yang menghasilkan sel duplikat diabaikan utuh (tetap bawaan).
+function applyFormationOverride(formation) {
   try {
-    const raw = localStorage.getItem('mmorpg-formation');
-    if (!raw) return;
-    const map = JSON.parse(raw);
-    for (const u of Object.values(S.units)) {
-      if (u.side !== 'P') continue;
-      const f = map[u.name];
-      if (f && f.row >= 0 && f.row <= 2 && f.col >= 0 && f.col <= 2) { u.row = f.row; u.col = f.col; }
+    let map = formation;
+    if (!map) {
+      const raw = localStorage.getItem('mmorpg-formation');
+      if (!raw) return;
+      map = JSON.parse(raw);
     }
+    if (!map || typeof map !== 'object') return;
+    const players = Object.values(S.units).filter(u => u.side === 'P');
+    const next = players.map(u => {
+      const f = map[u.name];
+      return (f && Number.isInteger(f.row) && f.row >= 0 && f.row <= 2 &&
+              Number.isInteger(f.col) && f.col >= 0 && f.col <= 2)
+        ? { u, row: f.row, col: f.col }
+        : { u, row: u.row, col: u.col };
+    });
+    if (new Set(next.map(n => n.row + ',' + n.col)).size !== next.length) return;
+    for (const n of next) { n.u.row = n.row; n.u.col = n.col; }
   } catch (e) {}
 }
 
