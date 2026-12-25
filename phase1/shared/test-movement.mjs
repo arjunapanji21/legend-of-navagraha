@@ -2,6 +2,7 @@
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const M = require('./movement.js');
+const I = require('./isometric.js');
 
 let pass = 0, fail = 0;
 function check(name, cond, extra = '') {
@@ -20,35 +21,43 @@ for (const [dx, dy, want] of cases) {
 check('dirFromVector(0,0,fallback=3)=3', M.dirFromVector(0, 0, 3) === 3);
 check('dirFromVector(0,0) default 0', M.dirFromVector(0, 0) === 0);
 
-// 2. Diagonal tidak lebih cepat dari kardinal
+// 2. Diagonal tidak lebih cepat dari kardinal — diukur di LAYAR (posisi
+// grid, kecepatan px layar): perpindahan layar keduanya 19px.
 {
-  const start = { x: 1000, y: 600 };
+  const start = { x: 18, y: 20 }; // spawn town (grid)
   const card = M.stepPosition(start, M.sanitizeIntent({ seq: 1, dx: 1, dy: 0, anim: 'walk' }), 1, M.BOUNDS.town);
   const diag = M.stepPosition(start, M.sanitizeIntent({ seq: 1, dx: 1, dy: 1, anim: 'walk' }), 1, M.BOUNDS.town);
-  // dt dibatasi 0.1 dtk per langkah; bandingkan jarak tempuh keduanya
-  const dCard = Math.hypot(card.x - start.x, card.y - start.y);
-  const dDiag = Math.hypot(diag.x - start.x, diag.y - start.y);
-  check('diagonal == kardinal (walk)', near(dCard, dDiag, 1e-9), `${dCard} vs ${dDiag}`);
-  check('walk 0.1dtk = 19px', near(dCard, M.WALK_SPEED * 0.1, 1e-9));
+  const s0 = I.gridToScreen(start.x, start.y);
+  const dist = (p) => { const s = I.gridToScreen(p.x, p.y); return Math.hypot(s.x - s0.x, s.y - s0.y); };
+  // dt dibatasi 0.1 dtk per langkah; bandingkan jarak layar keduanya
+  check('diagonal == kardinal di layar (walk)', near(dist(card), dist(diag), 1e-9),
+    `${dist(card)} vs ${dist(diag)}`);
+  check('walk 0.1dtk = 19px layar', near(dist(card), M.WALK_SPEED * 0.1, 1e-9));
+  check('gerak layar timur = grid (+,-)', card.x > start.x && card.y < start.y, JSON.stringify(card));
+  check('gerak layar tenggara = grid (+,+) kecil', diag.x > start.x && diag.y > start.y, JSON.stringify(diag));
 }
 
 // 3. Batas kecepatan / anti-teleport: intent posisi absolut diabaikan
 {
-  const intent = M.sanitizeIntent({ seq: 5, x: 1500, y: 400, map: 'field' }, 0);
+  const intent = M.sanitizeIntent({ seq: 5, x: 30, y: 5, map: 'field' }, 0);
   check('move {x,y,map} jadi idle, bukan teleport', intent.anim === 'idle' && intent.dx === 0 && intent.dy === 0);
   const huge = M.sanitizeIntent({ seq: 6, dx: 999, dy: 999, anim: 'run' });
   check('dx/dy raksasa dinormalisasi <=1', Math.hypot(huge.dx, huge.dy) <= 1 + 1e-9);
-  const p = M.stepPosition({ x: 100, y: 100 }, huge, 10, M.BOUNDS.town); // dt raksasa
-  check('dt raksasa dibatasi 0.1dtk run', Math.hypot(p.x - 100, p.y - 100) <= M.RUN_SPEED * 0.1 + 1e-9,
-    JSON.stringify(p));
+  const p = M.stepPosition({ x: 18, y: 20 }, huge, 10, M.BOUNDS.town); // dt raksasa
+  const s0 = I.gridToScreen(18, 20), s1 = I.gridToScreen(p.x, p.y);
+  check('dt raksasa dibatasi 0.1dtk run (px layar)',
+    Math.hypot(s1.x - s0.x, s1.y - s0.y) <= M.RUN_SPEED * 0.1 + 1e-9, JSON.stringify(p));
 }
 
-// 4. Bounds clamp
+// 4. Bounds clamp (grid: town 36x36, field 40x40)
 {
-  const p = M.stepPosition({ x: 2040, y: 5 }, M.sanitizeIntent({ dx: 1, dy: -1, anim: 'run' }), 0.1, M.BOUNDS.town);
-  check('clamp dalam bounds town', p.x <= 2048 && p.y >= 0, JSON.stringify(p));
-  const q = M.stepPosition({ x: 0, y: 0 }, M.sanitizeIntent({ dx: -1, dy: -1, anim: 'walk' }), 0.1, M.BOUNDS.field);
-  check('clamp sudut field', q.x === 0 && q.y === 0, JSON.stringify(q));
+  check('BOUNDS town 36x36 field 40x40 grid',
+    M.BOUNDS.town.w === 36 && M.BOUNDS.town.h === 36 &&
+    M.BOUNDS.field.w === 40 && M.BOUNDS.field.h === 40);
+  const p = M.stepPosition({ x: 35.9, y: 0.1 }, M.sanitizeIntent({ dx: 1, dy: -1, anim: 'run' }), 0.1, M.BOUNDS.town);
+  check('clamp dalam bounds town', p.x <= 36 && p.y >= 0, JSON.stringify(p));
+  const q = M.stepPosition({ x: 0, y: 0 }, M.sanitizeIntent({ dx: -1, dy: 0, anim: 'walk' }), 0.1, M.BOUNDS.field);
+  check('clamp tepi barat field (gx=0)', q.x === 0 && q.y > 0, JSON.stringify(q));
 }
 
 // 5. Intent dari dir+anim, idle mempertahankan arah hadap
@@ -75,10 +84,10 @@ check('dirFromVector(0,0) default 0', M.dirFromVector(0, 0) === 0);
   check('null -> default penuh', JSON.stringify(M.sanitizeAppearance(null)) === JSON.stringify(M.DEFAULT_APPEARANCE));
 }
 
-// 7. Spawn server per map
-check('spawn town', M.spawnForMap('town').x === 1024 && M.spawnForMap('town').y === 714);
-check('spawn field via portal', M.spawnForMap('field', true).x === 86);
-check('spawn town via portal', M.spawnForMap('town', true).x === 1833);
+// 7. Spawn server per map (grid)
+check('spawn town (18,20)', M.spawnForMap('town').x === 18 && M.spawnForMap('town').y === 20);
+check('spawn field via portal (3,20)', M.spawnForMap('field', true).x === 3 && M.spawnForMap('field', true).y === 20);
+check('spawn town via portal (32,18)', M.spawnForMap('town', true).x === 32 && M.spawnForMap('town', true).y === 18);
 
 // 8. Room per map: 1 map open world = 1 room bernama sama dengan map-nya
 check('MAPS = town+field', JSON.stringify(M.MAPS) === JSON.stringify(['town', 'field']));
@@ -89,9 +98,9 @@ check('isValidMap', M.isValidMap('town') && !M.isValidMap('world') && !M.isValid
 check("entry 'portal' dipertahankan", M.sanitizeEntry({ entry: 'portal' }) === 'portal');
 check('viaPortal true -> portal', M.sanitizeEntry({ viaPortal: true }) === 'portal');
 check('entry asing -> spawn', M.sanitizeEntry({ entry: 'teleport' }) === 'spawn' && M.sanitizeEntry(null) === 'spawn');
-check('spawn town awal', M.spawnForEntry('town', 'spawn').x === 1024 && M.spawnForEntry('town', 'spawn').y === 714);
-check('spawn town via portal', M.spawnForEntry('town', 'portal').x === 1833 && M.spawnForEntry('town', 'portal').y === 576);
-check('spawn field via portal', M.spawnForEntry('field', 'portal').x === 86 && M.spawnForEntry('field', 'portal').y === 531);
+check('spawn town awal', M.spawnForEntry('town', 'spawn').x === 18 && M.spawnForEntry('town', 'spawn').y === 20);
+check('spawn town via portal', M.spawnForEntry('town', 'portal').x === 32 && M.spawnForEntry('town', 'portal').y === 18);
+check('spawn field via portal', M.spawnForEntry('field', 'portal').x === 3 && M.spawnForEntry('field', 'portal').y === 20);
 check('arah tiba field via portal = E(2)', M.arrivalDir('field', 'portal') === 2);
 check('arah tiba town via portal = W(6)', M.arrivalDir('town', 'portal') === 6);
 check('arah spawn awal = S(0)', M.arrivalDir('town', 'spawn') === 0);
