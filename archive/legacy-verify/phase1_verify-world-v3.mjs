@@ -1,0 +1,154 @@
+// verify-world.mjs — Verifikasi end-to-end Fase 1 (Town → Field → Battle → EXP)
+// via Chromium sandbox + CDP pipe (tanpa jaringan; halaman via file://).
+// Jalankan: node verify-world.mjs
+import { spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync } from 'node:fs';
+
+const CHROME = '/opt/hatch/bin/hatch-chromium-sandbox';
+const PAGE = new URL('./world-fase1-standalone-v3.html', import.meta.url).pathname;
+const OUT = new URL('./captures/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const PROFILE = '/var/tmp/cdp-pipe-world';
+mkdirSync(PROFILE, { recursive: true });
+const proc = spawn(CHROME, [
+  '--headless=new', '--no-sandbox', '--disable-gpu',
+  '--remote-debugging-pipe', '--window-size=1280,1024',
+  '--user-data-dir=' + PROFILE, '--hide-scrollbars', 'about:blank',
+], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+
+const cdpIn = proc.stdio[3], cdpOut = proc.stdio[4];
+let msgId = 0; const pending = new Map();
+let buf = '';
+cdpOut.on('data', (chunk) => {
+  buf += chunk.toString('utf8');
+  let idx;
+  while ((idx = buf.indexOf('\0')) >= 0) {
+    const raw = buf.slice(0, idx); buf = buf.slice(idx + 1);
+    if (!raw) continue;
+    const m = JSON.parse(raw);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result || m.error); pending.delete(m.id); }
+  }
+});
+const sendRaw = (method, params = {}, sessionId) => new Promise((res) => {
+  const id = ++msgId; pending.set(id, res);
+  cdpIn.write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + '\0');
+});
+const targets = await sendRaw('Target.getTargets');
+const page = targets.targetInfos.find((t) => t.type === 'page');
+const SID = (await sendRaw('Target.attachToTarget', { targetId: page.targetId, flatten: true })).sessionId;
+const send = (m, p = {}) => sendRaw(m, p, SID);
+await send('Page.enable'); await send('Runtime.enable');
+await send('Page.addScriptToEvaluateOnNewDocument', {
+  source: `window.__errs = []; window.addEventListener('error', (e) => window.__errs.push('ERR: ' + e.message));
+           window.addEventListener('unhandledrejection', (e) => window.__errs.push('REJ: ' + (e.reason && e.reason.message || e.reason)));`,
+});
+
+async function shot(name) {
+  const r = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(`${OUT}${name}.png`, Buffer.from(r.data, 'base64'));
+  console.log('  📸', name);
+}
+async function ev(expr) {
+  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
+  if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description || r.exceptionDetails.text) + ' :: ' + expr);
+  return r.result.value;
+}
+async function holdKey(code, key, ms) {
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, windowsVirtualKeyCode: code === 'KeyD' ? 68 : 65 });
+  await sleep(ms);
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode: code === 'KeyD' ? 68 : 65 });
+}
+async function keyEvt(type, code, key) {
+  await send('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: code === 'KeyD' ? 68 : 65 });
+}
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await ev(expr)) return true;
+    await sleep(700);
+  }
+  throw new Error('Timeout menunggu: ' + label);
+}
+
+const checks = [];
+const check = (name, ok, extra = '') => { checks.push([name, ok]); console.log((ok ? '  ✓ ' : '  ✗ ') + name + (extra ? ' — ' + extra : '')); };
+
+console.log('== Muat dunia ==');
+await send('Page.navigate', { url: 'file://' + PAGE });
+try {
+  await waitFor('!!window.__world', 240000, 'window.__world');
+} catch (e) {
+  const diag = await ev(`({ phaser: typeof Phaser, colyseus: typeof Colyseus, scene: !!window.__worldScene,
+    bootlog: window.__bootlog, errs: window.__errs,
+    loadingShown: getComputedStyle(document.getElementById('loading')).display })`).catch((err) => String(err));
+  console.log('  diagnostik:', JSON.stringify(diag));
+  throw e;
+}
+await sleep(1200);
+check('Dunia termuat, peta awal town', (await ev('__world.map()')) === 'town');
+const net = await ev(`document.getElementById('hud-net').textContent`);
+console.log('  status jaringan di HUD:', net);
+await shot('01-town');
+
+console.log('== Berjalan ke kanan (tombol D) ==');
+const p0 = await ev('__world.pos()');
+// Tahan tombol sampai ambang jarak tercapai (polling) — tahan durasi tetap tidak
+// andal karena fps sandbox berayun liar antar-run (28-128 px untuk 1,8 dtk yang sama).
+await keyEvt('keyDown', 'KeyD', 'd');
+let moved = false;
+try { await waitFor(`__world.pos().x > ${p0.x + 40}`, 30000, 'bergerak ke kanan'); moved = true; } catch (e) { /* ambang tak tercapai */ }
+await keyEvt('keyUp', 'KeyD', 'd');
+const p1 = await ev('__world.pos()');
+check('Pemain bergerak ke kanan', moved, `${p0.x} -> ${p1.x}`);
+await shot('02-town-jalan');
+
+console.log('== Lewat gerbang ke Field ==');
+await ev(`__world.teleport(0.72, 0.46)`);
+await sleep(300);
+await keyEvt('keyDown', 'KeyD', 'd');
+try { await waitFor(`__world.map() === 'field'`, 30000, 'pindah ke field'); }
+finally { await keyEvt('keyUp', 'KeyD', 'd'); }
+check('Portal gerbang bekerja (town -> field)', true);
+await sleep(1400);
+await shot('03-field');
+
+console.log('== Encounter -> battle sematan ==');
+await ev('__world.forceEncounter()');
+await waitFor('__world.inBattle()', 8000, 'battle terbuka');
+await sleep(1500);
+const stageOk = await ev(`!!document.querySelector('#battle-frame').contentDocument.querySelector('#stage')`);
+check('Battle terbuka di dalam iframe', stageOk);
+await shot('04-battle');
+
+console.log('== Auto-battle sampai selesai, EXP bertambah ==');
+await ev(`document.querySelector('#battle-frame').contentDocument.querySelector('#btn-auto').click()`);
+const exp0 = await ev('__world.exp()');
+await waitFor(`__world.exp() > ${exp0}`, 180000, 'EXP bertambah dari hasil battle');
+const exp1 = await ev('__world.exp()');
+check('Hasil battle memberi EXP', exp1 > exp0, `${exp0} -> ${exp1}`);
+await sleep(600);
+await shot('05-battle-selesai');
+await ev(`document.querySelector('#battle-frame').contentDocument.querySelector('#btn-again').click()`);
+await sleep(900);
+check('Kembali ke dunia setelah battle', !(await ev('__world.inBattle()')));
+const mapAfter = await ev('__world.map()');
+console.log('  peta setelah battle:', mapAfter, mapAfter === 'town' ? '(jalur kalah -> respawn kota)' : '(jalur menang -> tetap di field)');
+await shot('06-kembali-ke-dunia');
+
+console.log('== Responsif: HP portrait 390x844 ==');
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await send('Page.navigate', { url: 'file://' + PAGE });
+await waitFor('!!window.__world', 240000, 'window.__world (portrait)');
+await sleep(1200);
+const fit = await ev(`(() => { const c = document.querySelector('#game canvas'); const b = c.getBoundingClientRect();
+  return { w: Math.round(b.width), h: Math.round(b.height), vw: innerWidth, vh: innerHeight }; })()`);
+check('Canvas pas di layar portrait', fit.w <= fit.vw && fit.h <= fit.vh, JSON.stringify(fit));
+await shot('07-mobile-portrait');
+await send('Emulation.clearDeviceMetricsOverride', {});
+
+const failed = checks.filter(([, ok]) => !ok);
+console.log(failed.length === 0 ? 'VERIFIKASI FASE 1 LULUS (' + checks.length + ' cek)' : 'VERIFIKASI GAGAL: ' + failed.map(([n]) => n).join('; '));
+proc.kill();
+process.exit(failed.length ? 1 : 0);
